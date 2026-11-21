@@ -11,7 +11,59 @@ const url = (source) =>
 const protocolURL = url(
   await readTypeScript(new URL("../protocol.ts", import.meta.url)),
 );
-const { BROADCAST, encode, decode } = await import(protocolURL);
+const {
+  BROADCAST,
+  encode: encodeFrame,
+  decode: decodeFrame,
+} = await import(protocolURL);
+// Host substitute for the native CRC API. Device/simulator checks use SDK crc.c.
+class CRC16 {
+  static instances = [];
+  constructor(polynomial, initial, reflectInput, reflectOutput, xorOutput) {
+    Object.assign(this, {
+      polynomial,
+      initial,
+      reflectInput,
+      reflectOutput,
+      xorOutput,
+    });
+    this.reset();
+    CRC16.instances.push(this);
+  }
+  reset() {
+    assert.ok(!this.closed);
+    this.value = this.initial;
+  }
+  checksum(bytes) {
+    assert.ok(!this.closed);
+    const reflect = (value, bits) => {
+      let result = 0;
+      for (let i = 0; i < bits; i++) {
+        result = (result << 1) | (value & 1);
+        value >>>= 1;
+      }
+      return result;
+    };
+    for (const byte of bytes) {
+      this.value ^= (this.reflectInput ? reflect(byte, 8) : byte) << 8;
+      for (let bit = 0; bit < 8; bit++)
+        this.value =
+          ((this.value << 1) ^ (this.value & 0x8000 ? this.polynomial : 0)) &
+          0xffff;
+    }
+    return (
+      (this.reflectOutput ? reflect(this.value, 16) : this.value) ^
+      this.xorOutput
+    );
+  }
+  close() {
+    this.closed = true;
+  }
+}
+globalThis.IDFPeerCRC16 = CRC16;
+const crc = new CRC16(0x1021, 0, true, true, 0xffff);
+const encode = (frame, length) => encodeFrame(frame, length, crc);
+const decode = (data) => decodeFrame(data, crc);
 let now = 0;
 let nextID = 0;
 const timers = new Map();
@@ -29,6 +81,10 @@ const source = (
   await readTypeScript(new URL("../exchange.ts", import.meta.url))
 )
   .replace(/from ["']\.\/protocol["']/, `from '${protocolURL}'`)
+  .replace(
+    /import \{ CRC16 \} from ["']crc["']/,
+    "const CRC16 = globalThis.IDFPeerCRC16",
+  )
   .replace(
     /import Timer from ["']timer["']/,
     "const Timer = globalThis.IDFPeerTimer",
@@ -82,6 +138,7 @@ int main(int argc, char **argv) {
  uint8_t *data = calloc(length, 1);
  struct Frame *f = (struct Frame *)data;
  f->type = 1; f->state = 1; f->sequence = 0x1234; f->magic = 0xaabbccdd;
+ if (argc > 2) for (unsigned i = 10; i < length; i++) data[i] = (uint8_t)(i * 37);
  f->crc = esp_rom_crc16_le(UINT16_MAX, data, length);
  for (unsigned i = 0; i < length; i++) printf("%02x", data[i]);
  free(data); return 0;
@@ -111,6 +168,16 @@ int main(int argc, char **argv) {
         sequence: 0x1234,
         magic: 0xaabbccdd,
       });
+      const varied = execFileSync(binary, [String(length), "payload"], {
+        encoding: "utf8",
+      });
+      const variedFrame = Uint8Array.from(Buffer.from(varied, "hex")).buffer;
+      assert.deepEqual(decode(variedFrame), decode(fromIDF));
+      assert.equal(Buffer.from(variedFrame).toString("hex"), varied);
+      if (length > 10) {
+        new Uint8Array(variedFrame)[length - 1] ^= 1;
+        assert.equal(decode(variedFrame), undefined);
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -124,6 +191,8 @@ test("invalid frames are rejected without mutating valid input", () => {
   );
   const original = data.slice(0);
   assert.ok(decode(data));
+  assert.deepEqual(data, original);
+  assert.ok(decode(data)); // reset the running CRC between packets
   assert.deepEqual(data, original);
   for (let index = 0; index < 10; index++) {
     const bad = data.slice(0);
@@ -286,4 +355,6 @@ test("invalid packets never register peers; write failure cancels the watchdog",
   tick();
   assert.match(stopped[0], /write failed/);
   assert.equal(timers.size, 0);
+  assert.equal(CRC16.instances.at(-1).closed, true);
+  exchange.stop("already stopped");
 });

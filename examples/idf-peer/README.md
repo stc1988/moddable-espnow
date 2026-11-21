@@ -66,7 +66,7 @@ TX MAC to=aa:bb:cc:dd:ee:ff success=true
 
 IDF側は `examples/wifi/espnow` を使い、menuconfigでStation、同じチャネル・PMK・LMKを設定します。Long RangeとESP-NOW Power Saveは無効にします。IDF側の手順は [公式README](https://github.com/espressif/esp-idf/blob/v6.1/examples/wifi/espnow/README.md) を参照してください。
 
-本サンプルの `protocol.ts` はIDFのpacked構造体に合わせ、type、state、16ビット連番、CRC16、32ビットmagicの順で送ります。CRC計算中はCRC領域を0として扱います。10バイトを超えるpayloadはIDFのランダム値の代わりに0で埋めます。IDF側はpayloadの内容を解釈しません。
+本サンプルの `protocol.ts` はIDFのpacked構造体に合わせ、type、state、16ビット連番、CRC16、32ビットmagicの順で送ります。CRCはSDKの `CRC16(0x1021, 0, true, true, 0xFFFF)` で計算します。CRC領域はゼロ2バイトに置き換えて分割計算するため、受信バッファを書き換えたりコピーしたりしません。CRCインスタンスは相手発見から送信終了まで再利用し、停止時にcloseします。SDKのCRC16は512バイトの検索テーブルと管理領域を使用します。10バイトを超えるpayloadはIDFのランダム値の代わりに0で埋めます。IDF側はpayloadの内容を解釈しません。
 
 IDF側のmagicは起動時に決まるため、両側のログでどちらがユニキャスト送信側になったか確認します。相手を固定するため、本移植例では有効な相手を1台だけ登録し、他の送信元を無視します。知らない相手を自動登録するこの方式は、隔離した2台での診断用です。
 
@@ -81,9 +81,9 @@ Long Range、省電力の受信ウィンドウ、AP接続との共存、SoftAP�
 リポジトリのルートから実行します。
 
 ```sh
-node --test examples/network/espnow/idf-peer/tests/*.test.mjs
+PATH="$PWD/node_modules/.bin:$PATH" node --test examples/idf-peer/tests/*.test.mjs
 ```
 
 相手発見から宛先切り替えまでの状態遷移、送信中の切り替え、不正パケット、送信失敗、タイムアウトを偽の無線とタイマーで確認します。暗号化そのものを模擬テストで保証するものではありません。
 
-`IDF_PATH` が設定されている場合は、同SDKの `components/esp_rom/linux/esp_rom_crc.c` をホストCコンパイラーでコンパイルし、10・250・1470バイトのヘッダーとCRCを照合します。未設定時はそのテストだけskipします。TypeScriptコンパイラーの `tsc`、CRC照合には `cc` が必要です。
+`IDF_PATH` が設定されている場合は、同SDKの `components/esp_rom/linux/esp_rom_crc.c` をホストCコンパイラーでコンパイルし、10・250・1470バイトのヘッダーとCRCを照合します。ゼロ埋めと非ゼロのpayloadを検証し、受信データが変更されないことも確認します。ホストテストのCRCは代替実装のため、SDKのネイティブCRCはシミュレーターまたは実機でも確認してください。未設定時はそのテストだけskipします。TypeScriptコンパイラーの `tsc`、CRC照合には `cc` が必要です。

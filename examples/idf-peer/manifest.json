@@ -3,7 +3,8 @@
     "$(MODDABLE)/examples/manifest_base.json",
     "../../modules/core",
     "$(MODDABLE)/modules/embedded/network/interface/wifi",
-    "$(MODDABLE)/modules/data/text/encoder"
+    "$(MODDABLE)/modules/data/text/encoder",
+    "$(MODDABLE)/modules/data/crc"
   ],
   "modules": {
     "*": ["./main", "./exchange", "./protocol"]

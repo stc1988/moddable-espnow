@@ -1,4 +1,5 @@
 /* ESP-IDF examples/wifi/espnow port (Public Domain / CC0). See README.md. */
+import { CRC16 } from "crc";
 import type ESPNowCore from "espnow/core";
 import type { ESPNowPacket, SentEvent } from "espnow/core";
 import Timer from "timer";
@@ -29,6 +30,9 @@ export default class Exchange {
   #watchdog: Timer | undefined;
   #started = false;
   #closed = false;
+  // esp_crc16_le(UINT16_MAX, ...): zero initial state, reflected input/output,
+  // and a complemented result. Reuse the SDK's 512-byte lookup table.
+  #crc = new CRC16(0x1021, 0, true, true, 0xffff);
 
   constructor(options: ExchangeOptions) {
     this.#options = options;
@@ -48,7 +52,7 @@ export default class Exchange {
 
   receive(packet: ESPNowPacket) {
     if (this.#closed || packet.peerId === this.#options.radio.id) return;
-    const frame = decode(packet);
+    const frame = decode(packet, this.#crc);
     if (!frame || (frame.type === 0) !== packet.broadcast) {
       this.#options.log(
         `INVALID from=${packet.peerId} bytes=${packet.byteLength}`,
@@ -129,6 +133,7 @@ export default class Exchange {
     const data = encode(
       { type, state: this.#state, sequence, magic: this.#options.magic },
       this.#options.length,
+      this.#crc,
     );
     this.#inFlight = destination;
     try {
@@ -149,6 +154,7 @@ export default class Exchange {
     Timer.clear(this.#watchdog);
     this.#next = this.#watchdog = undefined;
     this.#inFlight = undefined;
+    this.#crc.close();
     this.#options.onStop(reason);
   }
 }
