@@ -42,7 +42,8 @@ typedef struct { uint8_t peer_addr[6], lmk[16], channel; int ifidx, encrypt; } e
 #define xsString(v) 0
 #define xsInteger(v) (v)
 #define xsmcVars(n) ((void)0)
-#define xsmcToStringBuffer(s,b,n) ((void)(s), snprintf(b,n,"001122334455"))
+static const char *testID = "001122334455";
+#define xsmcToStringBuffer(s,b,n) ((void)(s), snprintf(b,n,"%s",testID))
 #define xsmcSetString(s,v) ((void)(s),(void)(v))
 #define xsmcSetArrayBuffer(s,p,n) ((void)(s),(void)(p),(void)(n), allocations++)
 #define xsUnknownError(...) abort()
@@ -93,6 +94,22 @@ static ESPNowRadio openRadio(xsMachine *the) {
 }
 int main(void) {
   xsMachine machine = {0};
+  uint8_t parsed[6];
+  const uint8_t expected[6] = {0xaa, 0xbb, 0x0c, 0xdd, 0x0e, 0xff};
+  char formatted[ESPNOW_ID_CHARS + 1];
+  espnowFormatID(expected, formatted);
+  assert(strcmp(formatted, "aa:bb:0c:dd:0e:ff") == 0);
+  const char *validIDs[] = {formatted, "AABB0CDD0EFF", "Aa:Bb:0C:Dd:0E:Ff"};
+  for (unsigned i = 0; i < 3; i++) {
+    testID = validIDs[i];
+    assert(espnowParseID(&machine, 0, parsed));
+    assert(memcmp(parsed, expected, sizeof(parsed)) == 0);
+  }
+  const char *invalidIDs[] = {"aa-bb-0c-dd-0e-ff", "aa:bb:0c:dd:0e:fg", "aabb0cdd0ef"};
+  for (unsigned i = 0; i < 3; i++) {
+    testID = invalidIDs[i];
+    assert(!espnowParseID(&machine, 0, parsed));
+  }
   uint8_t source[6] = {0}, destination[6] = {0}, data[1470] = {1};
   wifi_pkt_rx_ctrl_t control = { .rssi = -50, .channel = 6 };
   esp_now_recv_info_t info = { .src_addr = source, .des_addr = destination, .rx_ctrl = &control };

@@ -13,7 +13,7 @@ globalThis.native = (name) =>
     }
     calls.push({ name, args });
     if (name.endsWith("_constructor")) receivers.set(this, args[1]);
-    if (name.endsWith("get_id")) return "001122334455";
+    if (name.endsWith("get_id")) return "00:11:22:33:44:55";
     if (name.endsWith("get_info"))
       return {
         maxDataLength: state.maxDataLength ?? 1470,

@@ -54,10 +54,10 @@ PMK・LMKは16 UTF-8バイトの文字列で、16進数表記ではありませ�
 ログ例（MAC・RSSIなどは端末によって異なります）:
 
 ```text
-PEER AABBCCDDEEFF encrypted=true
-RX broadcast from=AABBCCDDEEFF seq=1 state=1 rssi=-50
-SWITCH unicast to=AABBCCDDEEFF
-TX MAC to=AABBCCDDEEFF success=true
+PEER aa:bb:cc:dd:ee:ff encrypted=true
+RX broadcast from=aa:bb:cc:dd:ee:ff seq=1 state=1 rssi=-50
+SWITCH unicast to=aa:bb:cc:dd:ee:ff
+TX MAC to=aa:bb:cc:dd:ee:ff success=true
 ```
 
 チャネルを変えて相手が見つからないこと、片側のLMKだけを変えて暗号化ユニキャストが届かないことも確認できます。相手未発見時のブロードキャストと、受信側の待機は自動終了しません。確認後は電源断・リセットで終了します。

@@ -2,7 +2,7 @@
  * ESP-IDF examples/wifi/espnow wire-format port (Public Domain / CC0).
  * Original example: Espressif Systems. See README.md for source and scope.
  */
-export const BROADCAST = "FFFFFFFFFFFF";
+export const BROADCAST = "ff:ff:ff:ff:ff:ff";
 export const HEADER_LENGTH = 10;
 export interface Frame {
   type: 0 | 1;

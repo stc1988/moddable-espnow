@@ -33,7 +33,7 @@ test("screen sender and receiver exchange a sequence and show application reply"
     },
   };
   globalThis.ESPNowSampleRadio = class {
-    id = radios.length === 0 ? "001122334455" : "AABBCCDDEEFF";
+    id = radios.length === 0 ? "00:11:22:33:44:55" : "aa:bb:cc:dd:ee:ff";
     pending = 0;
     info = { channel: 1, peerCount: 1 };
     peers = new Set();
@@ -54,7 +54,7 @@ test("screen sender and receiver exchange a sequence and show application reply"
             radio.options.onReceive({
               peerId: this.id,
               data,
-              destination: peerId ?? "FFFFFFFFFFFF",
+              destination: peerId ?? "ff:ff:ff:ff:ff:ff",
               broadcast: !peerId,
               rssi: -55,
               channel: 1,

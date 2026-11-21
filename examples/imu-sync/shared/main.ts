@@ -31,7 +31,10 @@ const device = (
 const IMU = device?.sensors?.IMU ?? device?.sensor?.IMU;
 if (sender && !IMU) throw new Error("Sender requires device.sensor.IMU");
 const sensor = sender && IMU ? new IMU() : undefined;
-const peerId = options.peerId?.replaceAll(":", "").toUpperCase();
+const peerId = options.peerId
+  ?.replaceAll(":", "")
+  .toLowerCase()
+  .replace(/(..)(?=.)/g, "$1:");
 let source: string | undefined;
 let lastReceive = 0;
 let received: boolean | undefined;

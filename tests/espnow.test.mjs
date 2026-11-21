@@ -47,9 +47,9 @@ test("core reads options once, accepts frozen options and keeps callbacks privat
   receivers
     .get(radio)
     .onESPNowReceive(
-      "AABBCCDDEEFF",
+      "aa:bb:cc:dd:ee:ff",
       new ArrayBuffer(1),
-      "FFFFFFFFFFFF",
+      "ff:ff:ff:ff:ff:ff",
       -55,
       1,
     );
@@ -64,25 +64,21 @@ test("core copies a complete packet into caller buffers and preserves it after i
   receivers
     .get(radio)
     .onESPNowReceive(
-      "AABBCCDDEEFF",
+      "aa:bb:cc:dd:ee:ff",
       Uint8Array.of(1, 2, 3).buffer,
-      "FFFFFFFFFFFF",
+      "ff:ff:ff:ff:ff:ff",
       -55,
       6,
     );
   const small = Uint8Array.of(9, 9);
   assert.throws(() => radio.read(small), /too small/);
   assert.deepEqual([...small], [9, 9]);
-  assert.throws(() => radio.read(3), TypeError);
+  assert.throws(() => radio.read("3"), TypeError);
   const storage = new Uint8Array(8).fill(9);
   const view = new DataView(storage.buffer, 2, 4);
   assert.equal(radio.read(view), 3);
   assert.deepEqual([...storage], [9, 9, 1, 2, 3, 9, 9, 9]);
-  assert.equal(view.peerId, "AABBCCDDEEFF");
-  assert.equal(view.destination, "FFFFFFFFFFFF");
-  assert.equal(view.broadcast, true);
-  assert.equal(view.rssi, -55);
-  assert.equal(view.channel, 6);
+  assert.deepEqual(Object.keys(view), []);
   assert.equal(radio.read(view), undefined);
   assert.equal(radio.read(), undefined);
   for (const buffer of [
@@ -94,9 +90,9 @@ test("core copies a complete packet into caller buffers and preserves it after i
     receivers
       .get(radio)
       .onESPNowReceive(
-        "AABBCCDDEEFF",
+        "aa:bb:cc:dd:ee:ff",
         Uint8Array.of(4, 5, 6).buffer,
-        "FFFFFFFFFFFF",
+        "ff:ff:ff:ff:ff:ff",
         -55,
         6,
       );
@@ -105,6 +101,117 @@ test("core copies a complete packet into caller buffers and preserves it after i
   }
   radio.close();
   assert.throws(() => radio.read(view), /closed/);
+});
+
+test("numeric reads preserve whole packets and consume one native credit", () => {
+  const radio = new ESPNowCore({});
+  const credits = () =>
+    calls.filter((call) => call.name.endsWith("consume_receive")).length;
+  const baseline = credits();
+  for (const invalid of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
+    assert.throws(() => radio.read(invalid), RangeError);
+  assert.equal(radio.read(3), undefined);
+  assert.equal(radio.read(0), undefined);
+  for (const limit of [3, 8]) {
+    const data = Uint8Array.of(1, 2, 3).buffer;
+    receivers
+      .get(radio)
+      .onESPNowReceive("aa:bb:cc:dd:ee:ff", data, "ff:ff:ff:ff:ff:ff", -55, 6);
+    const before = credits();
+    for (const small of [0, 2])
+      assert.throws(() => radio.read(small), /too small/);
+    assert.equal(credits(), before);
+    const packet = radio.read(limit);
+    assert.ok(packet instanceof ArrayBuffer);
+    assert.deepEqual([...new Uint8Array(packet)], [1, 2, 3]);
+    assert.equal(packet.peerId, "aa:bb:cc:dd:ee:ff");
+    assert.equal(packet.channel, 6);
+    assert.equal(credits(), before + 1);
+    assert.equal(radio.read(), undefined);
+  }
+  assert.equal(credits(), baseline + 2);
+  radio.close();
+  assert.throws(() => radio.read(3), /closed/);
+});
+
+test("caller buffers need no metadata properties and failed copies preserve packets", () => {
+  const radio = new ESPNowCore({});
+  for (const buffer of [
+    new ArrayBuffer(3),
+    new SharedArrayBuffer(3),
+    new Uint8Array(3),
+    new Int8Array(3),
+    new DataView(new ArrayBuffer(5), 1, 3),
+  ]) {
+    Object.defineProperty(buffer, "peerId", {
+      get() {
+        throw Error("metadata accessed");
+      },
+    });
+    Object.preventExtensions(buffer);
+    receivers
+      .get(radio)
+      .onESPNowReceive(
+        "aa:bb:cc:dd:ee:ff",
+        Uint8Array.of(1, 2, 3).buffer,
+        "ff:ff:ff:ff:ff:ff",
+        -55,
+        6,
+      );
+    assert.equal(radio.read(buffer), 3);
+    const bytes = ArrayBuffer.isView(buffer)
+      ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+      : new Uint8Array(buffer);
+    assert.deepEqual([...bytes], [1, 2, 3]);
+    assert.equal(radio.read(), undefined);
+  }
+  receivers
+    .get(radio)
+    .onESPNowReceive(
+      "aa:bb:cc:dd:ee:ff",
+      Uint8Array.of(4, 5, 6).buffer,
+      "ff:ff:ff:ff:ff:ff",
+      -55,
+      6,
+    );
+  const detached = new ArrayBuffer(3);
+  structuredClone(detached, { transfer: [detached] });
+  assert.throws(() => radio.read(detached), TypeError);
+  assert.deepEqual([...new Uint8Array(radio.read())], [4, 5, 6]);
+  radio.close();
+});
+
+test("legacy and mixed-case MAC inputs produce canonical peer and sent results", () => {
+  const results = [];
+  const radio = new ESPNowCore({
+    onSent(event) {
+      results.push(event.peerId);
+    },
+  });
+  for (const input of [
+    "AABBCCDDEEFF",
+    "Aa:Bb:Cc:Dd:Ee:Ff",
+    "aa:bb:cc:dd:ee:ff",
+  ]) {
+    radio.addPeer(input);
+    assert.equal(radio.getPeer(input).peerId, "aa:bb:cc:dd:ee:ff");
+    radio.write(Uint8Array.of(1), input);
+    sent();
+    assert.equal(
+      calls.filter((call) => call.name.endsWith("_send")).at(-1).args[0],
+      "aa:bb:cc:dd:ee:ff",
+    );
+  }
+  assert.deepEqual(results, Array(3).fill("aa:bb:cc:dd:ee:ff"));
+  assert.throws(
+    () => radio.addPeer("FFFFFFFFFFFF", { lmk: new Uint8Array(16) }),
+    /broadcast/,
+  );
+  radio.write(Uint8Array.of(1), "FFFFFFFFFFFF");
+  sent();
+  assert.equal(results.at(-1), "ff:ff:ff:ff:ff:ff");
+  radio.removePeer("AABBCCDDEEFF");
+  radio.close();
 });
 
 test("core accepts standard byte buffers for writes and keys without changing view ranges", () => {
@@ -127,8 +234,8 @@ test("core accepts standard byte buffers for writes and keys without changing vi
     sent();
   }
   assert.throws(() => radio.write(new Uint16Array(2)), TypeError);
-  radio.addPeer("AABBCCDDEEFF", { lmk: new Int8Array(16) });
-  radio.removePeer("AABBCCDDEEFF");
+  radio.addPeer("aa:bb:cc:dd:ee:ff", { lmk: new Int8Array(16) });
+  radio.removePeer("aa:bb:cc:dd:ee:ff");
   radio.close();
 });
 
@@ -157,8 +264,8 @@ test("wrapper snapshots standard byte buffer views and shared buffers", async ()
     await pending;
   }
   await assert.rejects(radio.send(undefined, new Uint16Array(2)), TypeError);
-  radio.addPeer("AABBCCDDEEFF", new DataView(new ArrayBuffer(16)));
-  radio.removePeer("AABBCCDDEEFF");
+  radio.addPeer("aa:bb:cc:dd:ee:ff", new DataView(new ArrayBuffer(16)));
+  radio.removePeer("aa:bb:cc:dd:ee:ff");
   radio.close();
 });
 
@@ -179,7 +286,7 @@ test("core writes one packet synchronously and reports MAC completion separately
   receivers.get(radio).onESPNowSent(false);
   assert.equal(radio.writable, true);
   assert.deepEqual(result, {
-    event: { peerId: "AABBCCDDEEFF", success: false },
+    event: { peerId: "aa:bb:cc:dd:ee:ff", success: false },
     receiver: radio,
   });
   assert.equal(radio.onESPNowSent, undefined);
@@ -198,24 +305,36 @@ test("core read returns metadata-bearing buffers, caps receive buffering and sto
   });
   const callback = receivers.get(radio);
   const data = new ArrayBuffer(4);
-  callback.onESPNowReceive("AABBCCDDEEFF", data, "FFFFFFFFFFFF", -55, 6);
   callback.onESPNowReceive(
-    "AABBCCDDEEFF",
+    "aa:bb:cc:dd:ee:ff",
+    data,
+    "ff:ff:ff:ff:ff:ff",
+    -55,
+    6,
+  );
+  callback.onESPNowReceive(
+    "aa:bb:cc:dd:ee:ff",
     new ArrayBuffer(5),
-    "FFFFFFFFFFFF",
+    "ff:ff:ff:ff:ff:ff",
     -56,
     6,
   );
   assert.deepEqual(counts, [1]);
   const packet = radio.read();
   assert.equal(packet, data);
-  assert.equal(packet.peerId, "AABBCCDDEEFF");
+  assert.equal(packet.peerId, "aa:bb:cc:dd:ee:ff");
   assert.equal(packet.broadcast, true);
   assert.equal(packet.rssi, -55);
   assert.equal(radio.read(), undefined);
   radio.close();
   radio.close();
-  callback.onESPNowReceive("AABBCCDDEEFF", data, "FFFFFFFFFFFF", -55, 6);
+  callback.onESPNowReceive(
+    "aa:bb:cc:dd:ee:ff",
+    data,
+    "ff:ff:ff:ff:ff:ff",
+    -55,
+    6,
+  );
   assert.deepEqual(counts, [1]);
   assert.throws(() => radio.read(), /closed/);
   assert.throws(() => radio.write(data), /closed/);
@@ -243,18 +362,18 @@ test("core keeps per-peer configuration separate and exposes no LMK", () => {
     interface: "ap",
     lmk: new Uint8Array(16),
   });
-  assert.deepEqual(radio.getPeer("AABBCCDDEEFF"), {
-    peerId: "AABBCCDDEEFF",
+  assert.deepEqual(radio.getPeer("aa:bb:cc:dd:ee:ff"), {
+    peerId: "aa:bb:cc:dd:ee:ff",
     encrypted: true,
     channel: 6,
     interface: "ap",
   });
   assert.throws(
-    () => radio.addPeer("FFFFFFFFFFFF", { lmk: new Uint8Array(16) }),
+    () => radio.addPeer("ff:ff:ff:ff:ff:ff", { lmk: new Uint8Array(16) }),
     /broadcast/,
   );
-  radio.removePeer("AABBCCDDEEFF");
-  assert.equal(radio.hasPeer("AABBCCDDEEFF"), false);
+  radio.removePeer("aa:bb:cc:dd:ee:ff");
+  assert.equal(radio.hasPeer("aa:bb:cc:dd:ee:ff"), false);
   radio.close();
 });
 
@@ -263,7 +382,7 @@ test("wrapper serializes and snapshots sends, bounds the queue and advances on f
   const bytes = Uint8Array.of(1, 2);
   const baseline = calls.filter((c) => c.name.endsWith("_send")).length;
   const first = assert.rejects(radio.send(undefined, bytes), /not delivered/);
-  const second = radio.send("AABBCCDDEEFF", bytes);
+  const second = radio.send("aa:bb:cc:dd:ee:ff", bytes);
   bytes[0] = 99;
   await assert.rejects(radio.send(undefined, bytes), /full/);
   assert.equal(
@@ -309,9 +428,9 @@ test("wrapper rejects pending sends on close, closes Wi-Fi and ignores later cal
   radio.close();
   callback.onESPNowSent(true);
   callback.onESPNowReceive(
-    "AABBCCDDEEFF",
+    "aa:bb:cc:dd:ee:ff",
     new ArrayBuffer(1),
-    "FFFFFFFFFFFF",
+    "ff:ff:ff:ff:ff:ff",
     -42,
     1,
   );
@@ -356,9 +475,9 @@ test("streaming sends preserve offset views and ArrayBuffer snapshots without po
   assert.equal(infoCalls(), baseline);
   // Public info still reflects current peer registration.
   const before = radio.info.peerCount;
-  radio.addPeer("112233445566");
+  radio.addPeer("11:22:33:44:55:66");
   assert.equal(radio.info.peerCount, before + 1);
-  radio.removePeer("112233445566");
+  radio.removePeer("11:22:33:44:55:66");
   radio.close();
 });
 

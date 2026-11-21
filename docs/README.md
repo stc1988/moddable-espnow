@@ -43,23 +43,24 @@ radio.write(Uint8Array.of(1, 2, 3), BROADCAST);
 // 終了時は radio.close() の後で wifi.close() を呼びます。
 ```
 
-| API                                              | 内容                                                                                    |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `new ESPNowCore(options)`                        | optionsオブジェクト必須。既に動作しているWi-Fi上でESP-NOWを初期化。同時に1つ            |
-| `target`                                         | constructorのtargetを公開プロパティに保存。コールバックのthisから参照可能               |
-| `id` / `info`                                    | MAC、チャネル、バージョン、最大データ長、登録数、受信待機数、受信破棄数、送信通知破棄数 |
-| `format`                                         | `"buffer"` のみ対応                                                                     |
-| `writable`                                       | 送信中でなければtrue                                                                    |
-| `write(data, peerId)`                            | 同期呼び出しで1件送信。戻り値なし。送信中や入力不正はその場で例外                       |
-| `onSent({ peerId, success })`                    | MAC送信結果を後で通知。writeから直接呼ばれない                                          |
-| `onReadable(count)`                              | 読み出せるパケットの件数を後で通知                                                      |
-| `read()`                                         | メタデータ付きArrayBufferを1件返す。空ならundefined                                     |
-| `read(buffer)`                                   | 指定したByte Bufferに1パケットを書き込み、バイト数を返す。空ならundefined               |
-| `addPeer(id, { channel, interface, lmk })`       | 相手を登録・更新                                                                        |
-| `getPeer(id)` / `hasPeer(id)` / `removePeer(id)` | 登録情報参照・確認・削除。LMKは返さない                                                 |
-| `configure({ channel, pmk })`                    | チャネル・PMK変更。送信中は不可                                                         |
-| `close()` / `[Symbol.dispose]()`                 | 同じ終了処理。複数回呼べる。以後のコールバックは止まる                                  |
-| `getESPNowId()`                                  | STAのMACアドレスを取得                                                                  |
+| API                                              | 内容                                                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `new ESPNowCore(options)`                        | optionsオブジェクト必須。既に動作しているWi-Fi上でESP-NOWを初期化。同時に1つ                  |
+| `target`                                         | constructorのtargetを公開プロパティに保存。コールバックのthisから参照可能                     |
+| `id` / `info`                                    | MAC、チャネル、バージョン、最大データ長、登録数、受信待機数、受信破棄数、送信通知破棄数       |
+| `format`                                         | `"buffer"` のみ対応                                                                           |
+| `writable`                                       | 送信中でなければtrue                                                                          |
+| `write(data, peerId)`                            | 同期呼び出しで1件送信。戻り値なし。送信中や入力不正はその場で例外                             |
+| `onSent({ peerId, success })`                    | MAC送信結果を後で通知。writeから直接呼ばれない                                                |
+| `onReadable(count)`                              | 読み出せるパケットの件数を後で通知                                                            |
+| `read()`                                         | メタデータ付きArrayBufferを1件返す。空ならundefined                                           |
+| `read(byteLength)`                               | 指定サイズ以内の1パケットをメタデータ付きArrayBufferで返す。小さすぎれば例外、空ならundefined |
+| `read(buffer)`                                   | 指定したByte Bufferに1パケットを書き込み、バイト数を返す。空ならundefined                     |
+| `addPeer(id, { channel, interface, lmk })`       | 相手を登録・更新                                                                              |
+| `getPeer(id)` / `hasPeer(id)` / `removePeer(id)` | 登録情報参照・確認・削除。LMKは返さない                                                       |
+| `configure({ channel, pmk })`                    | チャネル・PMK変更。送信中は不可                                                               |
+| `close()` / `[Symbol.dispose]()`                 | 同じ終了処理。複数回呼べる。以後のコールバックは止まる                                        |
+| `getESPNowId()`                                  | STAのMACアドレスを取得                                                                        |
 
 コールバックの `this` はコアのインスタンスです。ネイティブ処理からの内部通知メソッドは公開しません。
 
@@ -67,7 +68,9 @@ optionsは省略できません。設定を省く場合も `new ESPNowCore({})` 
 
 `read()` の戻り値はArrayBufferで、`peerId`、`destination`、`broadcast`、`rssi`、`channel` が付いています。UDP同様、通知後にreadで取り出します。受信バッファは `receiveQueueLength`（既定8件、1〜65535件）で制限し、満杯なら新着パケットを破棄します。C側の通知待ちとJS側の未読パケットを合わせて制限し、満杯の場合はコピーや通知メッセージの確保、ArrayBuffer生成の前に破棄します。readで1件取り出すと、その受け入れ枠が戻ります。これはreadのための受信バッファであり、送信待ちキューではありません。
 
-`read(buffer)` は指定したバッファに1パケットをコピーし、同じメタデータをそのバッファに付けます。ビューを渡した場合は、そのビューの範囲に書き込みます。バッファが小さい場合は例外を投げ、パケットは未読のまま残します。パケットの一部だけを読み出すことはできません。現実装では受信時にArrayBufferを作るため、`read(buffer)` を使っても受信時のメモリ確保はなくなりません。
+`read(byteLength)` は非負の安全な整数で読み取りサイズの上限を指定します。1パケット全体が収まる場合だけ、メタデータ付きArrayBufferを返します。小さすぎる場合は例外を投げ、パケットを保持します。
+
+`read(buffer)` は指定したバッファに1パケットのデータだけをコピーし、バイト数を返します。メタデータや独自のプロパティには触れないため、拡張不可のバッファも利用できます。受信情報が必要な場合は `read()` または `read(byteLength)` を使ってください。ビューを渡した場合は、そのビューの範囲に書き込みます。バッファが小さい場合は例外を投げ、パケットは未読のまま残します。パケットの一部だけを読み出すことはできません。現実装では受信時にArrayBufferを作るため、`read(buffer)` を使っても受信時のメモリ確保はなくなりません。
 
 コアは送信データをJavaScriptでコピーせず、ESP-IDFへ渡します。ESP-IDFはwriteが戻った後の送信元バッファを必要としません。次のwriteはonSentを受けてから呼びます。onSentは「次を送れる」通知とは区別したESP-NOW固有の結果通知で、成功しても相手アプリの受信を保証しません。ブロードキャストでは相手の受信自体も保証しません。
 
@@ -195,7 +198,7 @@ const radio = new ESPNow({
 
 ## 通信とWi-Fiの設定
 
-- MACは12桁の16進数かコロン区切りを受け付け、戻り値は区切りなしの大文字です。
+- MACは12桁の16進数かコロン区切りを受け付け、戻り値は小文字・コロン区切り（例: `aa:bb:cc:dd:ee:ff`）です。従来の区切りなし・大文字の入力も受け付けます。
 - `data` はECMA-419のByte Buffer（ArrayBuffer、SharedArrayBuffer、Uint8Array、Int8Array、DataView）を受け付けます。長さは1〜info.maxDataLengthバイトです。v1は250、対応するv2は最大1470バイトです。相手のバージョンを自動検出しないため、古い端末へは250バイト以内にしてください。
 - コアのwriteで宛先を省略するとBROADCASTです。ラッパーのsend(undefined, data)も同じです。ESP-IDFのNULL宛先による全登録相手への送信とは異なります。
 - ブロードキャスト相手は自動登録し、info.peerCountにも含みます。削除後に再送する場合は再登録してください。

@@ -60,7 +60,7 @@ const nativeGetInfo = native("xs_espnow_radio_get_info");
 const nativeConsumeReceive = native("xs_espnow_radio_consume_receive");
 const nativeConfigure = native("xs_espnow_radio_configure");
 
-export const BROADCAST = "FFFFFFFFFFFF";
+export const BROADCAST = "ff:ff:ff:ff:ff:ff";
 
 const addressPattern = /^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2})$/i;
 
@@ -70,7 +70,10 @@ function address(value: string): string {
     throw new RangeError(
       "MAC must be 12 hexadecimal digits or six colon-separated pairs",
     );
-  return value.replaceAll(":", "").toUpperCase();
+  return value
+    .replaceAll(":", "")
+    .toLowerCase()
+    .replace(/(..)(?=.)/g, "$1:");
 }
 
 function bytes(value: unknown): ByteBuffer {
@@ -266,10 +269,20 @@ class ESPNowCore extends (Native(
   }
 
   read(): ESPNowPacket | undefined;
+  read(byteLength: number): ESPNowPacket | undefined;
   read(buffer: ByteBuffer): number | undefined;
-  read(buffer?: ByteBuffer): ESPNowPacket | number | undefined {
+  read(buffer?: ByteBuffer | number): ESPNowPacket | number | undefined {
     this.#assertOpen();
-    if (buffer === undefined) {
+    if (buffer === undefined || typeof buffer === "number") {
+      if (typeof buffer === "number") {
+        if (!Number.isSafeInteger(buffer) || buffer < 0)
+          throw new RangeError(
+            "read byteLength must be a non-negative safe integer",
+          );
+        const packet = this.#packets[0];
+        if (packet !== undefined && buffer < packet.byteLength)
+          throw new RangeError("receive buffer is too small");
+      }
       const packet = this.#packets.shift();
       if (packet !== undefined) nativeConsumeReceive.call(this);
       return packet;
@@ -287,13 +300,6 @@ class ESPNowCore extends (Native(
     if (view.byteLength < packet.byteLength)
       throw new RangeError("receive buffer is too small");
     view.set(new Uint8Array(packet));
-    Object.assign(destination, {
-      peerId: packet.peerId,
-      destination: packet.destination,
-      broadcast: packet.broadcast,
-      rssi: packet.rssi,
-      channel: packet.channel,
-    });
     this.#packets.shift();
     nativeConsumeReceive.call(this);
     return packet.byteLength;

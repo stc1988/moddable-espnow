@@ -23,7 +23,7 @@ test("read releases native receive credits only after a successful complete read
   const radio = new ESPNowCore({ receiveQueueLength: 2 });
   assert.equal(latestCall("_constructor").args[0].receiveQueueLength, 2);
   const receive = receivers.get(radio).onESPNowReceive;
-  receive("AABBCCDDEEFF", payload(1).buffer, "001122334455", -50, 1);
+  receive("aa:bb:cc:dd:ee:ff", payload(1).buffer, "00:11:22:33:44:55", -50, 1);
   const count = () =>
     calls.filter((c) => c.name.endsWith("consume_receive")).length;
   const baseline = count();
@@ -44,10 +44,10 @@ test("latest data replaces only matching queued stream, even at capacity", async
     radio.sendLatest("aa:bb:cc:dd:ee:ff", payload(2), "imu"),
     /superseded/,
   );
-  const command = radio.send("AABBCCDDEEFF", payload(3));
-  const newest = radio.sendLatest("AABBCCDDEEFF", payload(4), "imu");
+  const command = radio.send("AA:BB:CC:DD:EE:FF", payload(3));
+  const newest = radio.sendLatest("aa:bb:cc:dd:ee:ff", payload(4), "imu");
   await assert.rejects(
-    radio.sendLatest("112233445566", payload(5), "imu"),
+    radio.sendLatest("11:22:33:44:55:66", payload(5), "imu"),
     /full/,
   );
   assert.equal(radio.pending, 3);
@@ -73,13 +73,13 @@ test("missing completion faults the radio; recovery restores copied keys and rej
       failures.push(error);
     },
   });
-  radio.addPeer("AABBCCDDEEFF", { channel: 6, lmk });
+  radio.addPeer("aa:bb:cc:dd:ee:ff", { channel: 6, lmk });
   radio.configure({ channel: 6 });
   pmk.fill(99);
   lmk.fill(99);
   const old = latestCall("_constructor").args[1];
   const first = assert.rejects(
-    radio.send("AABBCCDDEEFF", payload(1)),
+    radio.send("aa:bb:cc:dd:ee:ff", payload(1)),
     /timed out/,
   );
   const queued = assert.rejects(radio.send(undefined, payload(2)), /timed out/);
@@ -99,7 +99,7 @@ test("missing completion faults the radio; recovery restores copied keys and rej
   assert.equal(config.offlineChannel, 6);
   assert.equal(new Uint8Array(config.pmk)[0], 7);
   assert.equal(new Uint8Array(latestCall("add_peer").args[1])[0], 8);
-  const next = radio.send("AABBCCDDEEFF", payload(4));
+  const next = radio.send("aa:bb:cc:dd:ee:ff", payload(4));
   old.onESPNowSent(true);
   assert.equal(radio.pending, 1);
   sent();
@@ -141,8 +141,8 @@ function protocol(radio, options = {}) {
 }
 
 test("lost ACK retries identical frame, receiver executes once and re-ACKs duplicates", async () => {
-  const a = endpoint("001122334455");
-  const b = endpoint("AABBCCDDEEFF");
+  const a = endpoint("00:11:22:33:44:55");
+  const b = endpoint("aa:bb:cc:dd:ee:ff");
   let executed = 0;
   const sender = protocol(a);
   const receiver = protocol(b, {
@@ -151,7 +151,8 @@ test("lost ACK retries identical frame, receiver executes once and re-ACKs dupli
       assert.deepEqual([...new Uint8Array(data)], [42]);
     },
   });
-  const done = sender.send(b.id, payload(42));
+  const done = sender.send("AABBCCDDEEFF", payload(42));
+  assert.equal(a.frames[0].peerId, b.id);
   const data = a.frames[0].data;
   receiver.receive(event(a, b, data));
   await flush();
@@ -165,7 +166,7 @@ test("lost ACK retries identical frame, receiver executes once and re-ACKs dupli
   assert.equal(executed, 1);
   assert.equal(b.frames.length, 2);
   const ack = b.frames[1].data;
-  sender.receive(event(endpoint("112233445566"), a, ack));
+  sender.receive(event(endpoint("11:22:33:44:55:66"), a, ack));
   assert.equal(sender.pending, 1);
   sender.receive(event(b, a, ack));
   await done;
@@ -175,8 +176,8 @@ test("lost ACK retries identical frame, receiver executes once and re-ACKs dupli
 });
 
 test("ACK waits for async handler; duplicate history is bounded without eviction", async () => {
-  const a = endpoint("001122334455");
-  const b = endpoint("AABBCCDDEEFF");
+  const a = endpoint("00:11:22:33:44:55");
+  const b = endpoint("aa:bb:cc:dd:ee:ff");
   let complete;
   let executed = 0;
   const sender = protocol(a);
@@ -214,8 +215,8 @@ test("ACK waits for async handler; duplicate history is bounded without eviction
 });
 
 test("commands have bounded retries, queue and frame size; close cancels ACK timers", async () => {
-  const a = endpoint("001122334455");
-  const peer = "AABBCCDDEEFF";
+  const a = endpoint("00:11:22:33:44:55");
+  const peer = "aa:bb:cc:dd:ee:ff";
   const sender = protocol(a, { retries: 1, queueLimit: 1 });
   const failed = assert.rejects(sender.send(peer, payload(1)), /ACK timed out/);
   await assert.rejects(sender.send(peer, payload(2)), /full/);
@@ -225,7 +226,7 @@ test("commands have bounded retries, queue and frame size; close cancels ACK tim
   fireTimer();
   await failed;
   assert.equal(a.frames.length, 2);
-  await assert.rejects(sender.send("FFFFFFFFFFFF", payload(1)), /unicast/);
+  await assert.rejects(sender.send("ff:ff:ff:ff:ff:ff", payload(1)), /unicast/);
   await assert.rejects(sender.send(peer, new Uint8Array(235)), /length/);
   const closed = assert.rejects(
     sender.send(peer, new Uint8Array(234)),
@@ -239,8 +240,8 @@ test("commands have bounded retries, queue and frame size; close cancels ACK tim
 });
 
 test("failed handler does not ACK, malformed or broadcast commands never execute", async () => {
-  const a = endpoint("001122334455");
-  const b = endpoint("AABBCCDDEEFF");
+  const a = endpoint("00:11:22:33:44:55");
+  const b = endpoint("aa:bb:cc:dd:ee:ff");
   const sender = protocol(a);
   let calls = 0;
   const receiver = protocol(b, {
@@ -293,8 +294,8 @@ test("invalid latest replacement leaves previous data intact; timeout options va
 });
 
 test("ACK must match session, sequence and exact frame length; commands progress in order", async () => {
-  const a = endpoint("001122334455");
-  const b = endpoint("AABBCCDDEEFF");
+  const a = endpoint("00:11:22:33:44:55");
+  const b = endpoint("aa:bb:cc:dd:ee:ff");
   const executed = [];
   const sender = protocol(a);
   const receiver = protocol(b, {
@@ -350,7 +351,7 @@ test("MAC failures retry with a bound and close ignores a late completion", asyn
   };
   const sender = protocol(radio, { retries: 1 });
   const pending = assert.rejects(
-    sender.send("AABBCCDDEEFF", payload(1)),
+    sender.send("aa:bb:cc:dd:ee:ff", payload(1)),
     /closed/,
   );
   await flush();

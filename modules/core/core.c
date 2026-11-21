@@ -15,7 +15,7 @@
 #endif
 
 #define ESPNOW_ID_BYTES 6
-#define ESPNOW_ID_CHARS 12
+#define ESPNOW_ID_CHARS 17
 #define ESPNOW_KEY_BYTES 16
 #ifdef ESP_NOW_MAX_DATA_LEN_V2
 #define ESPNOW_MAX_FRAME_BYTES ESP_NOW_MAX_DATA_LEN_V2
@@ -79,11 +79,15 @@ static uint8_t espnowParseID(xsMachine *the, xsSlot slot, uint8_t *address)
 {
 	char id[ESPNOW_ID_CHARS + 1];
 	xsmcToStringBuffer(slot, id, sizeof(id));
-	if (c_strlen(id) != ESPNOW_ID_CHARS)
+	size_t length = c_strlen(id);
+	if ((length != 12) && (length != ESPNOW_ID_CHARS))
 		return 0;
 	for (uint8_t index = 0; index < ESPNOW_ID_BYTES; index++) {
-		uint8_t high = espnowHexNibble(id[index * 2]);
-		uint8_t low = espnowHexNibble(id[(index * 2) + 1]);
+		uint8_t offset = index * ((length == 12) ? 2 : 3);
+		if ((length != 12) && index && (id[offset - 1] != ':'))
+			return 0;
+		uint8_t high = espnowHexNibble(id[offset]);
+		uint8_t low = espnowHexNibble(id[offset + 1]);
 		if ((0xff == high) || (0xff == low))
 			return 0;
 		address[index] = (uint8_t)((high << 4) | low);
@@ -93,10 +97,11 @@ static uint8_t espnowParseID(xsMachine *the, xsSlot slot, uint8_t *address)
 
 static void espnowFormatID(const uint8_t *address, char *id)
 {
-	static const char hex[] = "0123456789ABCDEF";
+	static const char hex[] = "0123456789abcdef";
 	for (uint8_t index = 0; index < ESPNOW_ID_BYTES; index++) {
-		id[index * 2] = hex[address[index] >> 4];
-		id[(index * 2) + 1] = hex[address[index] & 0x0f];
+		if (index) id[(index * 3) - 1] = ':';
+		id[index * 3] = hex[address[index] >> 4];
+		id[(index * 3) + 1] = hex[address[index] & 0x0f];
 	}
 	id[ESPNOW_ID_CHARS] = 0;
 }

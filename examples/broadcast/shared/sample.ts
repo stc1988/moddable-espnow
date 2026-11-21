@@ -164,7 +164,11 @@ class SampleBehavior extends Behavior {
       waiting !== undefined &&
       waiting.sequence === message.sequence &&
       (!options.peerId ||
-        event.peerId === options.peerId.replaceAll(":", "").toUpperCase())
+        event.peerId ===
+          options.peerId
+            .replaceAll(":", "")
+            .toLowerCase()
+            .replace(/(..)(?=.)/g, "$1:"))
     ) {
       this.status = `Reply in ${Date.now() - waiting.time} ms`;
       this.waiting = undefined;

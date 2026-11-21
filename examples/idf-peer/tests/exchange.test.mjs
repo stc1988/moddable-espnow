@@ -195,8 +195,8 @@ test("two identical apps discover a peer and switch to encrypted unicast with bo
     nodes.push(result);
     return result;
   }
-  const a = node("001122334455", 100);
-  const b = node("AABBCCDDEEFF", 200);
+  const a = node("00:11:22:33:44:55", 100);
+  const b = node("aa:bb:cc:dd:ee:ff", 200);
   a.exchange.start();
   b.exchange.start();
   for (let steps = 0; timers.size && steps < 100; steps++) tick();
@@ -220,7 +220,7 @@ test("discovery during an in-flight broadcast waits for completion; stale callba
   const writes = [];
   const stops = [];
   const radio = {
-    id: "001122334455",
+    id: "00:11:22:33:44:55",
     addPeer() {},
     write(data, peerId) {
       writes.push({ data, peerId });
@@ -238,18 +238,18 @@ test("discovery during an in-flight broadcast waits for completion; stale callba
   tick();
   exchange.receive(
     packet(
-      "AABBCCDDEEFF",
+      "aa:bb:cc:dd:ee:ff",
       encode({ type: 0, state: 1, sequence: 0, magic: 100 }, 10),
     ),
   );
   assert.equal(writes.length, 1);
   exchange.sent({ peerId: BROADCAST, success: true });
   tick();
-  assert.equal(writes[1].peerId, "AABBCCDDEEFF");
+  assert.equal(writes[1].peerId, "aa:bb:cc:dd:ee:ff");
   tick(); // no send completion arrives
   assert.equal(exchange.closed, true);
   assert.match(stops[0], /timed out/);
-  exchange.sent({ peerId: "AABBCCDDEEFF", success: true });
+  exchange.sent({ peerId: "aa:bb:cc:dd:ee:ff", success: true });
   assert.equal(writes.length, 2);
   assert.equal(timers.size, 0);
 });
@@ -261,7 +261,7 @@ test("invalid packets never register peers; write failure cancels the watchdog",
   const exchange = new Exchange({
     ...defaults,
     radio: {
-      id: "001122334455",
+      id: "00:11:22:33:44:55",
       addPeer() {
         registered++;
       },
@@ -274,9 +274,9 @@ test("invalid packets never register peers; write failure cancels the watchdog",
       stopped.push(reason);
     },
   });
-  exchange.receive(packet("AABBCCDDEEFF", new ArrayBuffer(9)));
+  exchange.receive(packet("aa:bb:cc:dd:ee:ff", new ArrayBuffer(9)));
   const mismatch = packet(
-    "AABBCCDDEEFF",
+    "aa:bb:cc:dd:ee:ff",
     encode({ type: 1, state: 0, sequence: 0, magic: 1 }, 10),
   );
   mismatch.broadcast = true;

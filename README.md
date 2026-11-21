@@ -98,7 +98,9 @@ Called when a packet arrives. The callback's `this` is the `ESPNow` instance.
 | `rssi`        | Received signal strength in dBm      |
 | `channel`     | Receive channel                      |
 
-MAC addresses returned by the API use uppercase hexadecimal without separators.
+MAC addresses returned by the API use lowercase hexadecimal with colon separators, for example `aa:bb:cc:dd:ee:ff`. Inputs also accept the previous 12-digit form and uppercase letters.
+
+When updating from the previous API, update stored MAC strings used for comparisons, including the broadcast address (`ff:ff:ff:ff:ff:ff`). Core `read(buffer)` now copies only payload bytes; use `read()` or `read(byteLength)` to obtain packet metadata. The numeric argument is a maximum packet size: a smaller limit throws without consuming the packet.
 
 ### `send(peerId, data)`
 
