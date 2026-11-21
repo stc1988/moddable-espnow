@@ -2,7 +2,8 @@
   "include": [
     "$(MODDABLE)/examples/manifest_base.json",
     "../../modules/core",
-    "$(MODDABLE)/modules/embedded/network/interface/wifi"
+    "$(MODDABLE)/modules/embedded/network/interface/wifi",
+    "$(MODDABLE)/modules/data/text/encoder"
   ],
   "modules": {
     "*": ["./main", "./exchange", "./protocol"]

@@ -39,9 +39,7 @@ function hexKey(value: string | undefined): Uint8Array | undefined {
   if (value === undefined) return undefined;
   if (!/^[0-9a-f]{32}$/i.test(value))
     throw new Error("Sample keys must be 32 hex digits");
-  return Uint8Array.from({ length: 16 }, (_, index) =>
-    Number.parseInt(value.slice(index * 2, index * 2 + 2), 16),
-  );
+  return Uint8Array.fromHex(value);
 }
 
 class SampleBehavior extends Behavior {

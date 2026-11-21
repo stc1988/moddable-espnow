@@ -58,12 +58,15 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
     id = `00000000000${radios.length}`;
     pending = 0;
     frames = [];
+    inputs = [];
     constructor(options) {
       this.options = options;
       radios.push(this);
     }
     send(_peer, data) {
-      this.frames.push(data);
+      this.inputs.push(data);
+      // Match ESPNow.send(): queued packets own a snapshot of the caller's bytes.
+      this.frames.push(data.slice(0));
       return Promise.resolve();
     }
   };
@@ -107,6 +110,9 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
       timers[1]();
     }
     assert.equal(samples, 100);
+    assert.equal(new Set(radios[0].inputs).size, 1);
+    assert.equal(decode(radios[0].frames[0]).sequence, 0);
+    assert.equal(decode(radios[0].frames[99]).sequence, 99);
     assert.deepEqual(views[1].snapshot, views[0].snapshot);
     assert.deepEqual(views[1].snapshot.accelerometer, {
       x: 0.5,

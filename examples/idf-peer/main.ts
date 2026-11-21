@@ -2,6 +2,7 @@
 import WiFi from "embedded:network/interface/wifi";
 import ESPNowCore from "espnow/core";
 import config from "mc/config";
+import TextEncoder from "text/encoder";
 import Exchange from "./exchange";
 
 interface Settings {
@@ -27,7 +28,7 @@ function integer(
 }
 function key(value: string) {
   if (typeof value !== "string") throw new TypeError("key must be a string");
-  const data = ArrayBuffer.fromString(value);
+  const data = new TextEncoder().encode(value).buffer as ArrayBuffer;
   if (data.byteLength !== 16)
     throw new RangeError("key must be 16 UTF-8 bytes");
   return data;

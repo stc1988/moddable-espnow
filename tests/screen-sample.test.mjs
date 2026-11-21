@@ -44,8 +44,9 @@ test("screen sender and receiver exchange a sequence and show application reply"
     hasPeer(peerId) {
       return this.peers.has(peerId);
     }
-    addPeer(peerId) {
+    addPeer(peerId, options) {
       this.peers.add(peerId);
+      this.peerOptions = options;
     }
     send(peerId, data) {
       for (const radio of radios) {
@@ -85,17 +86,23 @@ test("screen sender and receiver exchange a sequence and show application reply"
       /import Timer from ['"]timer['"]/,
       "const Timer = globalThis.ESPNowSampleTimer",
     );
-  const load = async (role) => {
-    globalThis.ESPNowSampleConfig = { espnowSample: { role, channel: 1 } };
+  let run = 0;
+  const load = async (role, settings = {}) => {
+    globalThis.ESPNowSampleConfig = {
+      espnowSample: { role, channel: 1, ...settings },
+    };
     return (
       await import(
-        `data:text/javascript;base64,${Buffer.from(`${source}\n// ${role}`).toString("base64")}`
+        `data:text/javascript;base64,${Buffer.from(`${source}\n// ${role} ${run++}`).toString("base64")}`
       )
     ).default;
   };
   // XS adds these embedded helpers; supply the same UTF-8 semantics in Node.
   ArrayBuffer.fromString = (text) => new TextEncoder().encode(text).buffer;
   String.fromArrayBuffer = (buffer) => new TextDecoder().decode(buffer);
+  const originalFromHex = Uint8Array.fromHex;
+  // Node 22 lacks fromHex; the production implementation uses XS's built-in.
+  Uint8Array.fromHex ??= (text) => new Uint8Array(Buffer.from(text, "hex"));
   try {
     const sender = await load("sender");
     sender.behavior.onDisplaying(sender);
@@ -115,8 +122,29 @@ test("screen sender and receiver exchange a sequence and show application reply"
     receiver.behavior.onUndisplaying();
     assert.equal(timers, 0);
     assert.ok(radios.every((radio) => radio.closed));
+    const hex = "00112233445566778899aAbBcCdDeEfF";
+    const encrypted = await load("sender", {
+      pmk: hex,
+      lmk: hex,
+      peerId: "aa:bb:cc:dd:ee:ff",
+    });
+    encrypted.behavior.onDisplaying(encrypted);
+    const expected = new Uint8Array(Buffer.from(hex, "hex"));
+    assert.deepEqual(radios.at(-1).options.pmk, expected);
+    assert.deepEqual(radios.at(-1).peerOptions.lmk, expected);
+    encrypted.behavior.onUndisplaying();
+    const baseline = radios.length;
+    for (const lmk of ["", "00".repeat(15), "00".repeat(17), "gg".repeat(16)]) {
+      const invalid = await load("receiver", { lmk });
+      invalid.behavior.onDisplaying(invalid);
+      assert.match(invalid.behavior.data.STATUS.string, /32 hex digits/);
+    }
+    assert.equal(radios.length, baseline);
+    assert.equal(timers, 0);
   } finally {
     delete ArrayBuffer.fromString;
     delete String.fromArrayBuffer;
+    if (originalFromHex === undefined) delete Uint8Array.fromHex;
+    else Uint8Array.fromHex = originalFromHex;
   }
 });
