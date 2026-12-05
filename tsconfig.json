@@ -16,6 +16,7 @@
     "noImplicitThis": false,
     "strictNullChecks": false,
     "paths": {
+      "cbor": ["./modules/codec/cbor/cbor.ts"],
       "espnow": ["./modules/espnow.ts"],
       "espnow/core": ["./modules/core/core.ts"],
       "espnow/reliable": ["./modules/reliable/reliable.ts"],

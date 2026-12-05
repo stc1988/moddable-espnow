@@ -5,11 +5,12 @@
   "include": [
     "$(MODDABLE)/examples/manifest_base.json",
     "$(MODDABLE)/examples/manifest_commodetto.json",
-    "../../../modules"
+    "../../../modules",
+    "../../../modules/codec/cbor"
   ],
   "modules": {
     "main": "../shared/main",
-    "imu-sync": "../shared/codec",
+    "imu-sync": "../shared/protocol",
     "bounce-view": "../shared/view",
     "bounce-model": "../shared/model"
   },

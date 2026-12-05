@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { readTypeScript } from "../../../tests/typescript.mjs";
+import { codecURL, decode, encode, getDecodeCalls } from "./codec-fixture.mjs";
 
 const url = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const codecURL = url(
-  await readFile(new URL("../shared/codec.js", import.meta.url), "utf8"),
-);
-const { encode, decode } = await import(codecURL);
 const modelURL = url(
   await readTypeScript(new URL("../shared/model.ts", import.meta.url)),
 );
@@ -58,13 +54,11 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
     id = `00000000000${radios.length}`;
     pending = 0;
     frames = [];
-    inputs = [];
     constructor(options) {
       this.options = options;
       radios.push(this);
     }
     send(_peer, data) {
-      this.inputs.push(data);
       // Match ESPNow.send(): queued packets own a snapshot of the caller's bytes.
       this.frames.push(data.slice(0));
       return Promise.resolve();
@@ -105,12 +99,13 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
       radios[1].options.onReceive({ peerId: from, data });
     for (let i = 0; i < 100; i++) {
       now += 33;
+      const decodeCalls = getDecodeCalls();
       timers[0]();
+      assert.equal(getDecodeCalls(), decodeCalls);
       if (i % 3 === 0) deliver(radios[0].frames.at(-1));
       timers[1]();
     }
     assert.equal(samples, 100);
-    assert.equal(new Set(radios[0].inputs).size, 1);
     assert.equal(decode(radios[0].frames[0]).sequence, 0);
     assert.equal(decode(radios[0].frames[99]).sequence, 99);
     assert.deepEqual(views[1].snapshot, views[0].snapshot);

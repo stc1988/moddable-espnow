@@ -4,7 +4,9 @@ declare module "imu-sync" {
     accelerometer: { x: number; y: number; z: number };
     ball: { x: number; y: number };
   }
-  export const BYTE_LENGTH: 16;
-  export function encode(snapshot: Snapshot, buffer?: ArrayBuffer): ArrayBuffer;
+  export function prepareSnapshot(snapshot: Snapshot): {
+    data: ArrayBuffer;
+    snapshot: Snapshot;
+  };
   export function decode(buffer: ArrayBuffer): Snapshot | undefined;
 }

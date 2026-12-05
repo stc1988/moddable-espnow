@@ -2,7 +2,7 @@ import BounceModel from "bounce-model";
 import BounceView from "bounce-view";
 import ESPNow from "espnow";
 import type { Snapshot } from "imu-sync";
-import { BYTE_LENGTH, decode, encode } from "imu-sync";
+import { decode, prepareSnapshot } from "imu-sync";
 import config from "mc/config";
 import Timer from "timer";
 
@@ -14,7 +14,6 @@ const options = config.imuSync as {
   peerId?: string;
 };
 const sender = options.role === "sender";
-const sendBuffer = sender ? new ArrayBuffer(BYTE_LENGTH) : undefined;
 const view = new BounceView(options.role);
 const model = new BounceModel(view.width, view.height);
 // Moddable's provider currently names this `sensor` (singular).
@@ -83,15 +82,16 @@ Timer.repeat(() => {
       z: sample.z / scale,
     };
     const ball = model.step(accelerometer, options.interval);
-    const buffer = encode({ sequence, accelerometer, ball }, sendBuffer);
-    // Display the exact same quantized state as the receiver.
-    const quantized = decode(buffer);
-    if (!quantized) throw new Error("Invalid encoded IMU snapshot");
+    const { data, snapshot: quantized } = prepareSnapshot({
+      sequence,
+      accelerometer,
+      ball,
+    });
     snapshot = quantized;
     sequence = (sequence + 1) & 65535;
     // Never queue stale motion or retransmit old snapshots.
     if (!radio.pending) {
-      radio.send(peerId, buffer).catch((error) => {
+      radio.send(peerId, data).catch((error) => {
         failures++;
         trace(`IMU send: ${error}\n`);
       });
