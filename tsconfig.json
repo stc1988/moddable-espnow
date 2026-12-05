@@ -18,6 +18,7 @@
     "paths": {
       "cbor": ["./modules/codec/cbor/cbor.ts"],
       "cdr": ["./modules/codec/cdr/cdr.ts"],
+      "json": ["./modules/codec/json/json.ts"],
       "imu-sync": ["./examples/imu-sync/shared/protocol.ts"],
       "espnow": ["./modules/espnow.ts"],
       "espnow/core": ["./modules/core/core.ts"],

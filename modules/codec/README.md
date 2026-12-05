@@ -1,11 +1,168 @@
 # ペイロードコーデック
 
-アプリのmanifestの `include` に、使うコーデックのmanifestを追加します。使用例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。
+ESP-NOWはペイロードをバイト列で送受信します。どの形式でも `codec.encode(message)` でメッセージを送信用の `ArrayBuffer` に変換し、`codec.decode(data)` で受信したバイト列からメッセージを復元できます。
 
-| コーデック    | manifest             | 入出力                               | メッセージの定義                       |
-| ------------- | -------------------- | ------------------------------------ | -------------------------------------- |
-| [CBOR](#cbor) | `modules/codec/cbor` | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
-| [CDR](#cdr)   | `modules/codec/cdr`  | 名前付き数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
+標準manifestにはJSONコーデックが含まれます。CBORやCDRを使う場合は、送信側と受信側のアプリで `include` に対応するmanifestを追加します。
+
+| コーデック    | manifest               | 変換対象                             | メッセージの定義                       |
+| ------------- | ---------------------- | ------------------------------------ | -------------------------------------- |
+| [JSON](#json) | 標準manifestに含まれる | JSONで表現できるJavaScriptの値       | アプリ側で定義し、デコード後に検証する |
+| [CBOR](#cbor) | `modules/codec/cbor`   | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
+| [CDR](#cdr)   | `modules/codec/cdr`    | 名前付き数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
+
+## ESPNow・codec・protocolの責務
+
+| 層               | 責務                                                         | このリポジトリでの例        |
+| ---------------- | ------------------------------------------------------------ | --------------------------- |
+| ESPNow           | バイト列の送受信、送信キュー、通信エラーの処理               | `espnow`                    |
+| codec            | 値とバイト列の相互変換、形式としての妥当性の検証             | `json`、`cbor`、`cdr`       |
+| アプリのprotocol | メッセージの構造、種類、バージョン、値の制約、必要な単位変換 | IMUサンプルの `protocol.ts` |
+
+`ESPNow` にはエンコード済みのバイト列を渡します。受信時はアプリのprotocolがcodecでデコードし、アプリが扱えるメッセージかを検証します。デコードの成功だけでは、期待するメッセージだとは判断できません。
+
+CDRのスキーマはフィールドの配置と数値型を定めます。どのバージョンを受け付けるか、数値がアプリの条件を満たすかはprotocolで検証します。JSONやCBORでは、デコードした値の構造もprotocolで検証します。
+
+ここでいうprotocolはアプリ側の役割で、共通の基底クラスやライブラリAPIを要求するものではありません。小さなアプリでは関数として定義し、処理が増えたら `protocol.ts` などにまとめます。
+
+## 共通の送受信例
+
+アプリの `main.ts` はprotocolを呼び出し、protocolがcodecを呼び出します。次の3ファイルを同じディレクトリに置く例では、JSONを使います。
+
+| ファイル      | 組み合わせ方                                              |
+| ------------- | --------------------------------------------------------- |
+| `codec.ts`    | 利用するコーデックを選ぶ                                  |
+| `protocol.ts` | `codec.ts` をimportし、アプリのメッセージを変換・検証する |
+| `main.ts`     | `protocol.ts` とESPNowをimportし、メッセージを送受信する  |
+
+送信は `main → protocol.encode → codec.encode → radio.send`、受信は `onReceive → protocol.decode → codec.decode → メッセージの検証 → アプリの処理` の順です。
+
+### codec.ts：形式の選択
+
+```ts
+export { encode, decode } from "json";
+```
+
+CBORやCDRを選ぶ場合は、後述の各節にある内容にこのファイルを置き換え、対応するmanifestを追加します。この例の `main.ts` と `protocol.ts` は共通で使えます。送受信で同じ形式とメッセージ定義を共有してください。
+
+### protocol.ts：メッセージの変換と検証
+
+この例では `version` を1、`sequence` をuint16の範囲、`value` をint16の範囲に限定します。これらはこのサンプルのメッセージ定義です。
+
+```ts
+import * as codec from "sample-codec";
+
+type SampleMessage = {
+  version: 1;
+  sequence: number;
+  value: number;
+};
+
+function isMessage(message: unknown): message is SampleMessage {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "version" in message &&
+    message.version === 1 &&
+    "sequence" in message &&
+    typeof message.sequence === "number" &&
+    Number.isInteger(message.sequence) &&
+    message.sequence >= 0 &&
+    message.sequence <= 65535 &&
+    "value" in message &&
+    typeof message.value === "number" &&
+    Number.isInteger(message.value) &&
+    message.value >= -32768 &&
+    message.value <= 32767
+  );
+}
+
+export const protocol = {
+  encode(message: SampleMessage): ArrayBuffer {
+    if (!isMessage(message)) throw new TypeError("Invalid sample message");
+    return codec.encode(message);
+  },
+  decode(data: ArrayBuffer): SampleMessage | undefined {
+    let message: unknown;
+    try {
+      message = codec.decode(data);
+    } catch {
+      return undefined;
+    }
+    return isMessage(message) ? message : undefined;
+  },
+};
+```
+
+不正な受信データを無視する方針は、このprotocolで決めています。診断が必要なアプリでは、形式の不正や未対応のバージョンを区別して記録することもできます。`isMessage` は `unknown` の値の構造と値の範囲を検証し、型を `SampleMessage` に絞り込みます。`version: 1` のような型の指定だけでは、受信データの実行時の検証はできません。
+
+### main.ts：アプリからの利用
+
+アプリは受信したメッセージを扱い、送信するメッセージをprotocolに渡します。codecの呼び出しと受信データの検証は `protocol.ts` にまとめています。
+
+```ts
+import ESPNow from "espnow";
+import { protocol } from "sample-protocol";
+
+const radio = new ESPNow({
+  channel: 1,
+  onReceive({ data, peerId }) {
+    const message = protocol.decode(data);
+    if (message === undefined) return;
+    trace(`${peerId}: #${message.sequence} value=${message.value}\n`);
+  },
+});
+
+async function sendSample(): Promise<void> {
+  try {
+    const data = protocol.encode({ version: 1, sequence: 42, value: -5 });
+    await radio.send(undefined, data);
+  } catch (error) {
+    trace(`${error instanceof Error ? error.message : String(error)}\n`);
+  }
+}
+
+void sendSample();
+```
+
+この例は起動時に1回ブロードキャストします。2台とも同じチャネルに設定し、受信を確認する側を先に起動してください。利用を終えるときはアプリから `radio.close()` を呼びます。
+
+### manifestへの登録
+
+アプリのmanifestで、このリポジトリのルートmanifestをincludeし、3ファイルを次のモジュール名で登録します。既存のアプリでは `include` と `modules` の内容を既存の設定に追加してください。
+
+```json
+{
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "./path/to/moddable-espnow"
+  ],
+  "modules": {
+    "main": "./main",
+    "sample-codec": "./codec",
+    "sample-protocol": "./protocol"
+  }
+}
+```
+
+`sample-codec` と `sample-protocol` はこのアプリで付けたモジュール名です。小さなアプリでは `protocol.ts` から直接 `json` や `cbor` をimportしても構いません。ここでは形式を選ぶ場所が分かるように `codec.ts` を分けています。
+
+実際のprotocolの例は [IMU同期サンプル](../../examples/imu-sync/shared/protocol.ts) を参照してください。CBORとCDRそれぞれの表現への変換、受信メッセージの検証、加速度や座標の量子化・復元をアプリ側にまとめています。通信の手順は [サンプルのREADME](../../examples/imu-sync/README.md) にあります。
+
+## JSON
+
+組み込みの `JSON.stringify()` と `JSON.parse()` でJavaScriptの値とJSON文字列を相互に変換します。JSON文字列とUTF-8のバイト列の変換には、Moddableの `ArrayBuffer.fromString()` と `String.fromArrayBuffer()` を使います。外部コンポーネントなしで利用できます。
+
+`espnow` と `json` が含まれるリポジトリルートの `manifest.json` を使います。共通の送受信例の `codec.ts` を次の内容にします。
+
+```ts
+export { encode, decode } from "json";
+```
+
+`encode()` はトップレベルの `undefined` など、JSON文字列に変換できない値を受け取ると例外を投げます。`decode()` は `ArrayBuffer` を受け取り、内容が不正なJSONなら例外を投げます。TypeScriptでの戻り値の型は `unknown` です。
+
+`espnow/core` を直接使うアプリでは `modules/codec/json` のmanifestを個別に追加できます。
+
+アプリでの利用例は [broadcastサンプル](../../examples/broadcast/shared/sample.ts) を参照してください。
 
 ## CBOR
 
@@ -17,26 +174,22 @@ ESP32向けのCBORコーデックです。ビルド時に ESP Component Registry
 }
 ```
 
-```js
-import { decode, encode } from "cbor";
+共通の送受信例の `codec.ts` を次の内容にします。
 
-const payload = encode({ sequence: 42, acceleration: [0.1, -0.2, 1] });
-const sample = decode(payload);
-
-// With ESP-NOW:
-// await radio.send(peerId, payload);
+```ts
+export { encode, decode } from "cbor";
 ```
 
 - `encode(value)` は `ArrayBuffer` を返します。真偽値、数値、文字列、`null`、`undefined`、配列、文字列キーを持つプレーンオブジェクト、バイトバッファを受け付けます。型付き配列や `DataView` は、ビューが参照する範囲のバイトだけをエンコードします。
 - `decode(bytes)` は `ArrayBuffer`、`SharedArrayBuffer`、またはビューを受け取り、JavaScriptの値を1つ返します。CBORのバイト文字列は `ArrayBuffer` に、マップはプレーンオブジェクトに変換します。マップには重複のない文字列キーが必要です。
-- 安全な整数はCBORの整数に、それ以外の数値は負のゼロも含めてfloat64にエンコードします。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。
+- 安全な整数はCBORの整数にエンコードします。負のゼロを含むそれ以外の数値はfloat64にエンコードします。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。
 - ネストは最大16階層です。循環参照、CBORタグ、上記以外の単純値、長さ未定のテキスト文字列は対象外です。不正なUTF-8、途中で切れた入力、末尾の余分なデータは例外になります。
 
 ## CDR
 
 Moddable XS向けの固定長スカラー構造体用のCDRコーデックです。外部コンポーネントなしで利用できます。送信は4バイトのカプセル化ヘッダー付きの CDR_LE（XCDR1 PLAIN_CDR）で、受信は CDR_LE と CDR_BE に対応します。[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
 
-アプリのmanifestの `include` に `modules/codec/cdr` を追加します。
+アプリのmanifestの `include` に `modules/codec/cdr` を追加します。共通の送受信例の `codec.ts` を次の内容にし、送受信で同じスキーマを共有します。
 
 ```ts
 import { createCodec } from "cdr";
@@ -46,10 +199,18 @@ const codec = createCodec([
   ["sequence", "uint16"],
   ["value", "int16"],
 ]);
-const data = codec.encode({ version: 1, sequence: 42, value: -5 });
-const { version, sequence, value } = codec.decode(data);
+
+export const { encode, decode } = codec;
 ```
 
-送受信で同じスキーマを使います。スキーマの並び順でバイト配置が決まり、フィールド名から入出力のオブジェクト型を推論します。対応するCDR型は `uint8`、`int16`、`uint16`、`int32`、`uint32`、`float32`、`float64` です。整数型の範囲と整数性はエンコード時に検証します。
+`protocol.ts` はこの `encode` と `decode` を利用します。
 
-各フィールドをカプセル化ヘッダー直後を起点に型の幅に揃えます。`codec.byteLength` はヘッダーとフィールド間のパディングを含むサイズです。ヘッダーのオプションに4バイト境界までの末尾パディング長を記録し、送信データは最後のフィールドで終わります。デコード時は末尾パディング付きのデータも受け付けます。フレーム形式が不正な場合、`codec.decode(buffer)` は例外を投げ、`codec.tryDecode(buffer)` は `undefined` を返します。
+スキーマの並び順でバイト配置が決まり、フィールド名から入出力のオブジェクト型を推論します。対応するCDR型は `uint8`、`int16`、`uint16`、`int32`、`uint32`、`float32`、`float64` です。整数型の範囲と整数性はエンコード時に検証します。
+
+カプセル化ヘッダーの直後を基準に、各フィールドの開始位置を型のバイト幅に揃えます。`codec.byteLength` はヘッダーとフィールド間のパディングを含むサイズです。
+
+送信データは最後のフィールドで終わります。ヘッダーのオプションには、データの末尾を4バイト境界に揃えるためのパディング長を記録します。デコード時は末尾パディング付きのデータも受け付けます。
+
+フレーム形式が不正な場合、`codec.decode(buffer)` は例外を投げ、`codec.tryDecode(buffer)` は `undefined` を返します。
+
+CBORとCDRを切り替えるアプリの例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。

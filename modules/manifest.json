@@ -1,5 +1,9 @@
 {
-  "include": ["./core", "$(MODDABLE)/modules/embedded/network/interface/wifi"],
+  "include": [
+    "./core",
+    "./codec/json",
+    "$(MODDABLE)/modules/embedded/network/interface/wifi"
+  ],
   "modules": {
     "espnow": "./espnow"
   }
