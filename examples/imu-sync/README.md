@@ -26,7 +26,7 @@ CoreS3のBMI270は `device.sensor.IMU` がm/s²で返すため、そのまま利
 
 senderが物理演算を行い、加速度XYZ・連番・正規化したボール座標を送ります。sender自身も送信時と同じ量子化された値を描画します。receiverは受信した位置を表示するため、欠落による積分誤差が蓄積しません。無線・描画の遅延による短い時間差はあります。
 
-無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/cdr/README.md) が固定18バイト、[CBOR](../../modules/codec/cbor/README.md) が12〜24バイトです。既定はCDRです。CBORを使うには両方のmanifestで `"codec": "cbor"` を設定してビルドします。サンプルには両方のコーデックが含まれるため、初回ビルドでは ESP Component Registry からCBORの依存コンポーネントを取得します。起動ログに選択したコーデックが表示されます。
+無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) が12〜24バイトです。既定はCDRです。CBORを使うには両方のmanifestで `"codec": "cbor"` を設定してビルドします。サンプルには両方のコーデックが含まれるため、初回ビルドでは ESP Component Registry からCBORの依存コンポーネントを取得します。起動ログに選択したコーデックが表示されます。
 
 ### CBOR ペイロード
 

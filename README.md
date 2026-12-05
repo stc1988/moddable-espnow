@@ -142,9 +142,9 @@ See the [module API guide](docs/README.md) for options, recovery behavior, and r
 
 ## Payload codecs
 
-Include the optional [CBOR module](modules/codec/cbor/README.md) to encode and decode application payloads with TinyCBOR on ESP32.
+Include the optional [CBOR module](modules/codec/README.md#cbor) to encode and decode application payloads with TinyCBOR on ESP32.
 
-Include the optional [CDR module](modules/codec/cdr/README.md) for fixed-layout numeric payloads using encapsulated XCDR1.
+Include the optional [CDR module](modules/codec/README.md#cdr) for fixed-layout numeric payloads using encapsulated XCDR1.
 
 ## Examples
 
