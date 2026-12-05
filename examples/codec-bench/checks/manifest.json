@@ -1,0 +1,5 @@
+{
+  "build": {"NAME": "espnow-codec-checks"},
+  "include": ["$(MODDABLE)/examples/manifest_base.json", "../../../modules/codec/cbor", "../../../modules/codec/cdr", "../../../modules/codec/messagepack"],
+  "modules": {"main": "./main"}
+}

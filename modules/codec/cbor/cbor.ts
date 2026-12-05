@@ -118,3 +118,16 @@ export function decode(input: ByteBuffer): Value {
   if (!view) throw new TypeError("Expected a CBOR byte buffer");
   return decodeValue(view, decodeText, decodeMap);
 }
+
+// Opt in when the application already knows it is sending a numeric array.
+// Avoid a speculative scan that would invoke getters twice on generic arrays.
+const encodeNumbersNative: (
+  values: readonly number[],
+  length: number,
+) => ArrayBuffer = native("xs_espnow_cbor_encode_numbers");
+export function encodeNumbers(values: readonly number[]): ArrayBuffer {
+  if (!Array.isArray(values)) throw new TypeError("Expected a numeric array");
+  if (values.length > 0x7fffffff)
+    throw new RangeError("CBOR numeric array is too large");
+  return encodeNumbersNative(values, values.length);
+}

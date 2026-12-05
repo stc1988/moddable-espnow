@@ -202,3 +202,15 @@ test("map decoding preserves special keys without prototype mutation", () => {
   );
   assert.throws(() => encode({ "\ud800": 1, "\ud801": 2 }), TypeError);
 });
+
+test("writer returns independent fixed-length buffers around capacity boundaries", () => {
+  for (const size of [0, 60, 61, 62, 63, 64, 65, 126, 127, 128, 129]) {
+    const value = new Uint8Array(size).fill(42);
+    const first = encode(value);
+    const saved = Buffer.from(first).toString("hex");
+    assert.equal(first.resizable, false);
+    assert.deepEqual(new Uint8Array(decode(first)), value);
+    encode(new Uint8Array(size + 100));
+    assert.equal(Buffer.from(first).toString("hex"), saved);
+  }
+});

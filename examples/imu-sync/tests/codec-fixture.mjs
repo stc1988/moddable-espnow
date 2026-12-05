@@ -4,7 +4,7 @@ const asModule = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const read = (path) => readTypeScript(new URL(path, import.meta.url));
 const cdrURL = asModule(await read("../../../modules/codec/cdr/cdr.ts"));
-export const { createCodec } = await import(cdrURL);
+export const { createCodec, createArrayCodec } = await import(cdrURL);
 // Wire encoding is native on ESP32. Use a compact stand-in for Node app tests.
 const mockCBOR = `
 export const encode = ([type, version, sequence, ax, ay, az, bx, by]) => {

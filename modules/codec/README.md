@@ -183,8 +183,19 @@ export { encode, decode } from "cbor";
 
 - `encode(value)` は `ArrayBuffer` を返します。真偽値、数値、文字列、`null`、`undefined`、配列、文字列キーを持つプレーンオブジェクト、バイトバッファを受け付けます。型付き配列や `DataView` は、ビューが参照する範囲のバイトだけをエンコードします。
 - `decode(bytes)` は `ArrayBuffer`、`SharedArrayBuffer`、またはビューを受け取り、JavaScriptの値を1つ返します。CBORのバイト文字列は `ArrayBuffer` に、マップはプレーンオブジェクトに変換します。マップには重複のない文字列キーが必要です。
-- 安全な整数はCBORの整数にエンコードします。負のゼロを含むそれ以外の数値はfloat64にエンコードします。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。
+- 安全な整数はCBORの整数にエンコードします。それ以外の有限数は、値を正確に保持できる場合にfloat32を使い、その他はfloat64を使います。負のゼロの符号は保持します。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。従来のfloat64出力とバイト列が異なる場合がありますが、数値の精度は維持します。
 - ネストは最大16階層です。循環参照、CBORタグ、上記以外の単純値、長さ未定のテキスト文字列は対象外です。不正なUTF-8、途中で切れた入力、末尾の余分なデータは例外になります。
+
+数値だけの通常の配列には、専用の `encodeNumbers(values: readonly number[])` を使えます。JS側の中間トークン配列を作らず、C側で各要素を1回ずつ読みます。非数値、疎配列の穴、型付き配列は拒否します。出力は同じ値を `encode()` に渡した場合と同じCBOR配列で、通常の `decode()` で復元できます。
+
+```ts
+import { encodeNumbers, decode } from "cbor";
+
+const data = encodeNumbers([123, -10, Math.fround(1.2345)]);
+const values = decode(data);
+```
+
+IMU-syncの `"imu"` のような文字列識別子を含む配列には、汎用の `encode()` を使います。
 
 ## MessagePack
 
@@ -241,5 +252,15 @@ export const { encode, decode } = codec;
 送信データは最後のフィールドで終わります。ヘッダーのオプションには、データの末尾を4バイト境界に揃えるためのパディング長を記録します。デコード時は末尾パディング付きのデータも受け付けます。
 
 フレーム形式が不正な場合、`codec.decode(buffer)` は例外を投げ、`codec.tryDecode(buffer)` は `undefined` を返します。
+
+フィールド名が不要な場合は `createArrayCodec()` で型だけを指定できます。配列を直接入出力するため、構造体オブジェクトと配列を相互変換する必要がありません。配列の長さ、各要素の所有、数値型、整数の範囲を検証します。型の並びが同じなら、レコード用APIとバイト配置は共通です。
+
+```ts
+import { createArrayCodec } from "cdr";
+
+const codec = createArrayCodec(["uint16", "int16", "float32"]);
+const data = codec.encode([123, -10, Math.fround(1.2345)]);
+const values = codec.decode(data); // number[]
+```
 
 CBORとCDRを切り替えるアプリの例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。

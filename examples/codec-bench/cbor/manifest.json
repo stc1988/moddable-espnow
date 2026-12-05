@@ -1,0 +1,9 @@
+{
+  "build": {
+    "NAME": "espnow-codec-bench-cbor"
+  },
+  "include": ["../shared", "../../../modules/codec/cbor"],
+  "modules": {
+    "bench-codec": "./codec"
+  }
+}

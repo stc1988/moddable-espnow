@@ -1,0 +1,9 @@
+{
+  "build": {
+    "NAME": "espnow-codec-bench-messagepack"
+  },
+  "include": ["../shared", "../../../modules/codec/messagepack"],
+  "modules": {
+    "bench-codec": "./codec"
+  }
+}

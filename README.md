@@ -157,6 +157,7 @@ Include the optional [MessagePack module](modules/codec/README.md#messagepack) f
 | [broadcast/minimal](examples/broadcast/minimal)                                                   | Periodic broadcast with receive logging                                   |
 | [broadcast/sender](examples/broadcast/sender) / [broadcast/receiver](examples/broadcast/receiver) | Piu display showing JSON PING/PONG messages and round-trip time           |
 | [imu-sync](examples/imu-sync/README.md)                                                           | Synchronize accelerometer readings and ball position between two displays |
+| [codec-bench](examples/codec-bench/README.md)                                                     | Measure encode and decode time and payload size on one ESP32              |
 | [idf-peer](examples/idf-peer/README.md)                                                           | ESP-IDF-format peer discovery and encrypted unicast using the core API    |
 
 The IMU example uses two ESP32 devices with 320×240 displays, with an IMU on the sender. Choose the sender and receiver apps for the same codec: CBOR, CDR, JSON, or MessagePack. For example, build and flash the CDR pair from the repository root:

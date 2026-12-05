@@ -1,48 +1,89 @@
 const HEADER_SIZE = 4;
 
 // Static references keep these native methods in XS builds with dead stripping.
-const dataView = DataView.prototype;
 const scalars = {
   uint8: {
     size: 1,
-    get: dataView.getUint8,
-    set: dataView.setUint8,
+    get: (view: DataView, offset: number, _littleEndian: boolean) =>
+      view.getUint8(offset),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      _littleEndian: boolean,
+    ) => view.setUint8(offset, value),
     range: [0, 255],
   },
   int16: {
     size: 2,
-    get: dataView.getInt16,
-    set: dataView.setInt16,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getInt16(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setInt16(offset, value, littleEndian),
     range: [-32768, 32767],
   },
   uint16: {
     size: 2,
-    get: dataView.getUint16,
-    set: dataView.setUint16,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getUint16(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setUint16(offset, value, littleEndian),
     range: [0, 65535],
   },
   int32: {
     size: 4,
-    get: dataView.getInt32,
-    set: dataView.setInt32,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getInt32(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setInt32(offset, value, littleEndian),
     range: [-2147483648, 2147483647],
   },
   uint32: {
     size: 4,
-    get: dataView.getUint32,
-    set: dataView.setUint32,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getUint32(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setUint32(offset, value, littleEndian),
     range: [0, 4294967295],
   },
   float32: {
     size: 4,
-    get: dataView.getFloat32,
-    set: dataView.setFloat32,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getFloat32(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setFloat32(offset, value, littleEndian),
     range: null,
   },
   float64: {
     size: 8,
-    get: dataView.getFloat64,
-    set: dataView.setFloat64,
+    get: (view: DataView, offset: number, littleEndian: boolean) =>
+      view.getFloat64(offset, littleEndian),
+    set: (
+      view: DataView,
+      offset: number,
+      value: number,
+      littleEndian: boolean,
+    ) => view.setFloat64(offset, value, littleEndian),
     range: null,
   },
 } as const;
@@ -58,8 +99,9 @@ function invalid(
   return undefined;
 }
 
-export function createCodec<const Name extends string>(
+function createLayout<const Name extends string | number>(
   schema: readonly (readonly [Name, Scalar])[],
+  array: boolean,
 ) {
   let bodySize = 0;
   const names = new Set<Name>();
@@ -107,11 +149,18 @@ export function createCodec<const Name extends string>(
         RangeError,
         "CDR byte length does not match schema",
       );
-    const values = {} as Record<Name, number>;
+    const values = (array ? new Array(fields.length) : {}) as Record<
+      Name,
+      number
+    >;
     const littleEndian = identifier === 0x0001;
     for (const { name, get, offset } of fields) {
+      if (array) {
+        values[name] = get(view, offset, littleEndian);
+        continue;
+      }
       Object.defineProperty(values, name, {
-        value: get.call(view, offset, littleEndian),
+        value: get(view, offset, littleEndian),
         enumerable: true,
         configurable: true,
         writable: true,
@@ -123,6 +172,8 @@ export function createCodec<const Name extends string>(
   return {
     byteLength,
     encode(values: Readonly<Record<Name, number>>): ArrayBuffer {
+      if (array && (!Array.isArray(values) || values.length !== fields.length))
+        throw new TypeError("CDR array length does not match schema");
       const buffer = new ArrayBuffer(byteLength);
       const view = new DataView(buffer);
       view.setUint16(0, 0x0001); // CDR_LE, identifier is always big-endian.
@@ -138,7 +189,7 @@ export function createCodec<const Name extends string>(
           (!Number.isInteger(value) || value < range[0] || value > range[1])
         )
           throw new RangeError(`Value outside range for CDR field ${name}`);
-        set.call(view, offset, value, true);
+        set(view, offset, value, true);
       }
       return buffer;
     },
@@ -147,6 +198,32 @@ export function createCodec<const Name extends string>(
     },
     tryDecode(buffer: ArrayBuffer): Record<Name, number> | undefined {
       return readFrame(buffer, false);
+    },
+  };
+}
+
+export function createCodec<const Name extends string>(
+  schema: readonly (readonly [Name, Scalar])[],
+) {
+  return createLayout(schema, false);
+}
+
+export function createArrayCodec(schema: readonly Scalar[]) {
+  // Number keys avoid converting decimal field names on each array access.
+  const layout = createLayout(
+    schema.map((type, index) => [index, type] as const),
+    true,
+  );
+  return {
+    byteLength: layout.byteLength,
+    encode(values: readonly number[]): ArrayBuffer {
+      return layout.encode(values);
+    },
+    decode(buffer: ArrayBuffer): number[] {
+      return layout.decode(buffer) as unknown as number[];
+    },
+    tryDecode(buffer: ArrayBuffer): number[] | undefined {
+      return layout.tryDecode(buffer) as unknown as number[] | undefined;
     },
   };
 }
