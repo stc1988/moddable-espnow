@@ -2,15 +2,12 @@ import { readTypeScript } from "../../../tests/typescript.mjs";
 
 const asModule = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const cdrURL = asModule(
-  await readTypeScript(
-    new URL("../../../modules/codec/cdr/cdr.ts", import.meta.url),
-  ),
-);
-export const { createCodec } = await import(cdrURL);
+const read = (path) => readTypeScript(new URL(path, import.meta.url));
+const cdrURL = asModule(await read("../../../modules/codec/cdr/cdr.ts"));
+export const { createCodec, createArrayCodec } = await import(cdrURL);
 // Wire encoding is native on ESP32. Use a compact stand-in for Node app tests.
 const mockCBOR = `
-const encodeCBOR = ([type, version, sequence, ax, ay, az, bx, by]) => {
+export const encode = ([type, version, sequence, ax, ay, az, bx, by]) => {
   if ([sequence, ax, ay, az, bx, by].some((field) => Object.is(field, -0)))
     throw new Error("IMU fields must encode zero as a CBOR integer");
   const buffer = new ArrayBuffer(14);
@@ -26,7 +23,7 @@ const encodeCBOR = ([type, version, sequence, ax, ay, az, bx, by]) => {
   return buffer;
 };
 export let decodeCalls = 0;
-const decodeCBOR = (buffer) => {
+export const decode = (buffer) => {
   decodeCalls++;
   if (buffer.byteLength !== 14) throw new Error("Invalid fixture");
   const view = new DataView(buffer);
@@ -42,17 +39,44 @@ const decodeCBOR = (buffer) => {
   ];
 };
 `;
-const source = (
-  await readTypeScript(new URL("../shared/protocol.ts", import.meta.url))
+// XS adds these UTF-8 helpers. Node supplies the equivalent conversions.
+ArrayBuffer.fromString ??= (text) => new TextEncoder().encode(text).buffer;
+String.fromArrayBuffer ??= (buffer) => new TextDecoder().decode(buffer);
+
+const cborURL = asModule(mockCBOR);
+const messagepack = (
+  await read("../../../modules/codec/messagepack/messagepack.ts")
 )
-  .replace(
-    'import { decode as decodeCBOR, encode as encodeCBOR } from "cbor";',
-    mockCBOR,
-  )
-  .replace('from "cdr"', `from "${cdrURL}"`);
-export const codecURL = asModule(source);
-const protocol = await import(codecURL);
-export const { decode, prepareSnapshot } = protocol;
+  .replace('import TextDecoder from "text/decoder";', "")
+  .replace('import TextEncoder from "text/encoder";', "");
+const moduleURLs = {
+  cbor: cborURL,
+  cdr: cdrURL,
+  json: asModule(await read("../../../modules/codec/json/json.ts")),
+  messagepack: asModule(messagepack),
+};
+export const sharedProtocolURL = asModule(await read("../shared/protocol.ts"));
+const arrayURL = asModule(
+  (await read("../shared/array.ts")).replace(
+    'from "imu-sync"',
+    `from "${sharedProtocolURL}"`,
+  ),
+);
+export const protocolURLs = {};
+const codecs = {};
+for (const [name, moduleURL] of Object.entries(moduleURLs)) {
+  const source = (await read(`../${name}/protocol.ts`))
+    .replace(`from "${name}"`, `from "${moduleURL}"`)
+    .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)
+    .replace('from "imu-sync/array"', `from "${arrayURL}"`);
+  protocolURLs[name] = asModule(source);
+  codecs[name] = await import(protocolURLs[name]);
+}
+const protocol = await import(sharedProtocolURL);
+const cbor = await import(cborURL);
+export const prepareSnapshot = (snapshot, codec = "cbor") =>
+  protocol.prepareSnapshot(snapshot, codecs[codec].encode);
 export const encode = (snapshot, codec) =>
   prepareSnapshot(snapshot, codec).data;
-export const getDecodeCalls = () => protocol.decodeCalls;
+export const decode = (buffer, codec = "cbor") => codecs[codec].decode(buffer);
+export const getDecodeCalls = () => cbor.decodeCalls;

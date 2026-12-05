@@ -54,6 +54,8 @@ static CborError encodeScalar(xsMachine *the, CborEncoder *encoder)
 			if (isfinite(number) && fabs(number) <= MAX_SAFE_INTEGER &&
 				!(number == 0 && signbit(number)) && trunc(number) == number)
 				return cbor_encode_int(encoder, (int64_t)number);
+			if (isfinite(number) && (double)(float)number == number)
+				return cbor_encode_float(encoder, (float)number);
 			return cbor_encode_double(encoder, number);
 		}
 	}
@@ -102,6 +104,41 @@ void xs_espnow_cbor_encode(xsMachine *the)
 		cbor_encoder_init_writer(&encoder, append, output);
 		if (encodeToken(the, &encoder, &index))
 			xsRangeError("Cannot encode CBOR value");
+		xsmcSetArrayBuffer(xsResult, output->data, output->size);
+	}
+	xsCatch {
+		free(output->data);
+		free(output);
+		xsThrow(xsException);
+	}
+	free(output->data);
+	free(output);
+}
+
+/* Explicit numeric-array API: read each element once; reject non-numbers. */
+void xs_espnow_cbor_encode_numbers(xsMachine *the)
+{
+	xsmcVars(1);
+	const xsIntegerValue length = xsmcToInteger(xsArg(1));
+	Output *output = calloc(1, sizeof(Output));
+	if (!output)
+		xsUnknownError("Cannot allocate CBOR encoder");
+
+	xsTry {
+		CborEncoder encoder, child;
+		cbor_encoder_init_writer(&encoder, append, output);
+		CborError error = cbor_encoder_create_array(&encoder, &child, length);
+		for (xsIntegerValue i = 0; !error && i < length; i++) {
+			xsmcGetIndex(xsVar(0), xsArg(0), i);
+			const xsType type = xsmcTypeOf(xsVar(0));
+			if ((type != xsIntegerType) && (type != xsNumberType))
+				xsTypeError("Expected a numeric array");
+			error = encodeScalar(the, &child);
+		}
+		if (!error)
+			error = cbor_encoder_close_container(&encoder, &child);
+		if (error)
+			xsRangeError("Cannot encode CBOR numeric array");
 		xsmcSetArrayBuffer(xsResult, output->data, output->size);
 	}
 	xsCatch {

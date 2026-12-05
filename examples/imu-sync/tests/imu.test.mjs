@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readTypeScript } from "../../../tests/typescript.mjs";
-import { codecURL, decode, encode, getDecodeCalls } from "./codec-fixture.mjs";
+import {
+  decode,
+  encode,
+  getDecodeCalls,
+  protocolURLs,
+  sharedProtocolURL,
+} from "./codec-fixture.mjs";
 
 const url = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
@@ -20,7 +26,7 @@ test("bounce stays inside the display after long tilts and reversals", () => {
   }
 });
 
-for (const codec of ["cbor", "cdr"])
+for (const codec of Object.keys(protocolURLs))
   test(`${codec}: sender and receiver converge after loss, skip busy sends, reject foreign/old frames and recover after reboot`, () =>
     testSync(codec));
 
@@ -84,10 +90,11 @@ async function testSync(codec) {
         'import ESPNow from "espnow";',
         "const ESPNow = globalThis.IMUTestRadio;",
       )
-      .replace('from "imu-sync"', `from "${codecURL}"`)
+      .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)
+      .replace('from "imu-sync/protocol"', `from "${protocolURLs[codec]}"`)
       .replace(
         'import config from "mc/config";',
-        `const config = { imuSync: { role: "${role}", codec: "${codec}", channel: 1, interval: 33, accelerationScale: 9.80665 } };`,
+        `const config = { imuSync: { role: "${role}" } };`,
       )
       .replace(
         'import Timer from "timer";',

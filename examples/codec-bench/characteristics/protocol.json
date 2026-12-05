@@ -1,0 +1,28 @@
+{
+  "cases": {
+    "integer6": "[uint16 sequence, int16 ax,ay,az, uint16 bx,by]",
+    "float6": "[uint16 sequence, five finite Math.fround values]; CDR float32, CBOR/MessagePack may encode float64",
+    "integer48": "flat array of 8 consecutive integer6 records, same 32-record value distribution"
+  },
+  "procedure": "32 deterministic payloads per case, async full roundtrip verification with Object.is for every value. Per case: stabilize5s baseline5s encode>=10s recovery5s decode>=10s recovery5s. Three cases sequentially in one VM per codec. No forced GC. Each tick processes 8 single records or 1 batch of 8 records. Active timing includes codec, output checksum, loop and any GC during callback; excludes timer gaps. Payload size excludes IMU kind/version and wireless headers.",
+  "sampling": "500ms xsdb polls, SDK instrumentation nominal 1000ms but batch execution can delay updates. Deduplicate first response per historyCount (<300 cap). Conservative phase filtering: preceding distinct response minus1000ms >= phase start, current response < phase end minus500ms. Host timestamps approximate device intervals; sample_mean is unweighted mean of retained samples only.",
+  "limitations": [
+    "Generic cdr uses decimal field names and a record-to-array adapter. cdr-array uses createArrayCodec with numeric indices and direct array output. cbor-numbers uses the explicit numeric-only encodeNumbers API.",
+    "This is codec-only numerical-array performance, not a complete IMU protocol, radio or rendering benchmark.",
+    "32-bit input precision shared, but wire floating-point widths differ by implementation.",
+    "Debug/debugger overhead included; not release results.",
+    "Per-phase resources affected by GC and prior cases; sampled peaks can miss transient maxima; no leak conclusion.",
+    "System free bytes includes PSRAM. CPU is core-wide load, not VM-only.",
+    "Collector accepts mcconfig exit2 only after done, snapshots and post-quit Error opening network:-1; raw statuses preserved."
+  ],
+  "guidance_consulted": [
+    "$MODDABLE/AGENTS.md",
+    "guides/time/index.md and get-microseconds.md",
+    "guides/binary/index.md, string-to-arraybuffer.md, arraybuffer-to-string.md",
+    "documentation/tools/manifest.md",
+    "existing codec-bench and imu-sync sources",
+    "xs/platforms/esp/xsHost.c and xs/platforms/mc/xsHosts.c instrumentation reset"
+  ],
+  "guidance_discrepancy": "Time Guide table says microsecondsjson; installed module and prior working example use modules/base/microseconds.",
+  "protocol_version": 1
+}

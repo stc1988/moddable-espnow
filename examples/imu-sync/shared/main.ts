@@ -1,23 +1,25 @@
 import BounceModel from "bounce-model";
 import BounceView from "bounce-view";
 import ESPNow from "espnow";
-import type { Codec, Snapshot } from "imu-sync";
-import { decode, prepareSnapshot } from "imu-sync";
+import type { Snapshot } from "imu-sync";
+import { prepareSnapshot } from "imu-sync";
+import { decode, encode, name } from "imu-sync/protocol";
 import config from "mc/config";
 import Time from "time";
 import Timer from "timer";
 
-const options = config.imuSync as {
+const options = {
+  channel: 1,
+  interval: 33,
+  accelerationScale: 9.80665,
+  ...config.imuSync,
+} as {
   role: "sender" | "receiver";
-  codec?: Codec;
   channel: number;
   interval: number;
   accelerationScale: number;
   peerId?: string;
 };
-const codec = options.codec ?? "cdr";
-if (codec !== "cbor" && codec !== "cdr")
-  throw new Error(`Unsupported IMU codec: ${codec}`);
 const sender = options.role === "sender";
 const view = new BounceView(options.role);
 const model = new BounceModel(view.width, view.height);
@@ -55,7 +57,7 @@ const radio = new ESPNow({
   queueLimit: 1,
   onReceive({ peerId: from, data }) {
     if (sender || (peerId && from !== peerId)) return;
-    const next = decode(data, codec);
+    const next = decode(data);
     if (!next) return;
     const now = Time.ticks;
     // Bind to the first valid sender. Permit a new sender after signal loss.
@@ -74,7 +76,7 @@ const radio = new ESPNow({
 if (sender && peerId) radio.addPeer(peerId);
 view.mac = radio.id;
 trace(
-  `IMU ${options.role}: ${radio.id}, channel ${options.channel}, ${codec}\n`,
+  `IMU ${options.role}: ${radio.id}, channel ${options.channel}, ${name}\n`,
 );
 view.show(snapshot, sender ? "starting" : "waiting");
 
@@ -91,7 +93,7 @@ Timer.repeat(() => {
     const ball = model.step(accelerometer, options.interval);
     const { data, snapshot: quantized } = prepareSnapshot(
       { sequence, accelerometer, ball },
-      codec,
+      encode,
     );
     snapshot = quantized;
     sequence = (sequence + 1) & 65535;

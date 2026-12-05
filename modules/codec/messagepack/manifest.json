@@ -1,0 +1,9 @@
+{
+  "include": [
+    "$(MODDABLE)/modules/data/text/encoder",
+    "$(MODDABLE)/modules/data/text/decoder"
+  ],
+  "modules": {
+    "messagepack": "./messagepack"
+  }
+}

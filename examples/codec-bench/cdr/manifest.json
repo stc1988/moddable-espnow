@@ -1,0 +1,9 @@
+{
+  "build": {
+    "NAME": "espnow-codec-bench-cdr"
+  },
+  "include": ["../shared", "../../../modules/codec/cdr"],
+  "modules": {
+    "bench-codec": "./codec"
+  }
+}

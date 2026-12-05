@@ -1,0 +1,9 @@
+{
+  "build": {
+    "NAME": "espnow-codec-bench-json"
+  },
+  "include": ["../shared", "../../../modules/codec/json"],
+  "modules": {
+    "bench-codec": "./codec"
+  }
+}

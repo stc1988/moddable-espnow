@@ -1,0 +1,2853 @@
+{
+  "date": "2026-12-05",
+  "timezone": "Asia/Tokyo",
+  "baseline": "../../baselines/2026-12-05-cores3/results.json",
+  "target": "esp32/m5stack_cores3",
+  "sdk_commit": "394e7a365b19ef888f8cf61f717019dfc466f42a",
+  "esp_idf": "6.1",
+  "node": "v22.12.0",
+  "build": "debug -dl, 240MHz",
+  "command": "mcconfig -dl -m -p esp32/m5stack_cores3",
+  "procedure": "32 deterministic payloads per case, async full roundtrip verification with Object.is for every value. Per case: stabilize5s baseline5s encode>=10s recovery5s decode>=10s recovery5s. Three cases sequentially in one VM per codec. No forced GC. Each tick processes 8 single records or 1 batch of 8 records. Active timing includes codec, output checksum, loop and any GC during callback; excludes timer gaps. Payload size excludes IMU kind/version and wireless headers.",
+  "roundtrip_inputs": 672,
+  "checks": [
+    "codec-bench-eFaULL",
+    "codec-bench-j7wPJ4",
+    "codec-bench-oYwTX1"
+  ],
+  "node_tests": 20,
+  "typecheck": "passed",
+  "format_lint": "changed codec and test files passed Biome",
+  "final_decisions": {
+    "json": "Unchanged; control within about 1% of baseline.",
+    "cbor": "Keep lossless float32 selection and explicit encodeNumbers API. Generic encode still supports mixed arrays and objects.",
+    "cdr": "Keep scalar-specific DataView calls and createArrayCodec. Generic record API preserved.",
+    "messagepack": "Reject both experimental bundles because integer encode regressed; restore original module byte-for-byte to baseline."
+  },
+  "limitations": [
+    "One run per variant and case; small differences are not statistically established.",
+    "Baseline main.js hash and dataset are unchanged. Specialized APIs intentionally use different adapters and are labeled.",
+    "CDR baseline busy core was CPU1, whereas all first-stage variants used CPU0. The small generic CDR differences may include scheduling/core effects. Core affinity was not forced.",
+    "Baseline-compatible instrument polling remained enabled during acquisition; comparison reports only application time and payload size.",
+    "CBOR float32 changes wire bytes while preserving exact input numbers; current decoder supports both forms. Numeric-only API cannot encode the IMU string marker.",
+    "Observed CBOR integer48 decode time increased about 6% although its decoder was unchanged. No decode speedup is claimed.",
+    "MessagePack final code was restored after trials; no new MessagePack performance gain is claimed.",
+    "Some accepted TS files were formatted after first-stage measurement; exact measured sources and final source hashes are retained.",
+    "Debug and debugger overhead included; no release/radio/display measurements. Known serial bridge exit2 occurred after done/quit; statuses retained."
+  ],
+  "guidance_consulted": [
+    "SDK AGENTS.md",
+    "guides/jsoptimization/index.md and nocopybuffers.md",
+    "guides/binary/index.md and resize-array-buffer.md",
+    "documentation/xs/XS in C.md including memory safety",
+    "documentation/tools/manifest.md for benchmark apps"
+  ],
+  "rows": [
+    {
+      "variant": "cbor-numbers",
+      "codec": "cbor",
+      "case": "integer6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 1377.912613122172,
+        "decode_us_per_record": 1025.3347081218274,
+        "size_mean_bytes": 16.9375
+      },
+      "measured": {
+        "codec": "cbor-numbers",
+        "case": "integer6",
+        "size_mean_bytes": 16.9375,
+        "encode_us_per_record": 311.836320754717,
+        "decode_us_per_record": 1005.3911458333333,
+        "encode_us_per_payload": 311.836320754717,
+        "decode_us_per_payload": 1005.3911458333333
+      },
+      "change_percent": {
+        "encode_us_per_record": -77.36893342981045,
+        "decode_us_per_record": -1.945078239380582,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cbor-numbers",
+      "codec": "cbor",
+      "case": "float6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 1421.9950466200467,
+        "decode_us_per_record": 1066.2956942003516,
+        "size_mean_bytes": 47.96875
+      },
+      "measured": {
+        "codec": "cbor-numbers",
+        "case": "float6",
+        "size_mean_bytes": 28.46875,
+        "encode_us_per_record": 369.0058020208399,
+        "decode_us_per_record": 1058.0447598253274,
+        "encode_us_per_payload": 369.0058020208399,
+        "decode_us_per_payload": 1058.0447598253274
+      },
+      "change_percent": {
+        "encode_us_per_record": -74.05013449955868,
+        "decode_us_per_record": -0.7737942129844022,
+        "size_mean_bytes": -40.65146579804561
+      }
+    },
+    {
+      "variant": "cbor-numbers",
+      "codec": "cbor",
+      "case": "integer48",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 453.1506909303231,
+        "decode_us_per_record": 190.43067133735366,
+        "size_mean_bytes": 129.5
+      },
+      "measured": {
+        "codec": "cbor-numbers",
+        "case": "integer48",
+        "size_mean_bytes": 129.5,
+        "encode_us_per_record": 101.78781246837364,
+        "decode_us_per_record": 202.45420299469296,
+        "encode_us_per_payload": 814.3024997469892,
+        "decode_us_per_payload": 1619.6336239575437
+      },
+      "change_percent": {
+        "encode_us_per_record": -77.5377563124968,
+        "decode_us_per_record": 6.313862978532092,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cbor",
+      "codec": "cbor",
+      "case": "integer6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 1377.912613122172,
+        "decode_us_per_record": 1025.3347081218274,
+        "size_mean_bytes": 16.9375
+      },
+      "measured": {
+        "codec": "cbor",
+        "case": "integer6",
+        "size_mean_bytes": 16.9375,
+        "encode_us_per_record": 1355.2748887652947,
+        "decode_us_per_record": 1003.8283069883528,
+        "encode_us_per_payload": 1355.2748887652947,
+        "decode_us_per_payload": 1003.8283069883528
+      },
+      "change_percent": {
+        "encode_us_per_record": -1.6428998574578024,
+        "decode_us_per_record": -2.097500549149389,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cbor",
+      "codec": "cbor",
+      "case": "float6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 1421.9950466200467,
+        "decode_us_per_record": 1066.2956942003516,
+        "size_mean_bytes": 47.96875
+      },
+      "measured": {
+        "codec": "cbor",
+        "case": "float6",
+        "size_mean_bytes": 28.46875,
+        "encode_us_per_record": 1392.068142857143,
+        "decode_us_per_record": 1059.3902972027972,
+        "encode_us_per_payload": 1392.068142857143,
+        "decode_us_per_payload": 1059.3902972027972
+      },
+      "change_percent": {
+        "encode_us_per_record": -2.1045715900373407,
+        "decode_us_per_record": -0.6476061973346825,
+        "size_mean_bytes": -40.65146579804561
+      }
+    },
+    {
+      "variant": "cbor",
+      "codec": "cbor",
+      "case": "integer48",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 453.1506909303231,
+        "decode_us_per_record": 190.43067133735366,
+        "size_mean_bytes": 129.5
+      },
+      "measured": {
+        "codec": "cbor",
+        "case": "integer48",
+        "size_mean_bytes": 129.5,
+        "encode_us_per_record": 443.89348286484403,
+        "decode_us_per_record": 202.376302823574,
+        "encode_us_per_payload": 3551.1478629187523,
+        "decode_us_per_payload": 1619.010422588592
+      },
+      "change_percent": {
+        "encode_us_per_record": -2.0428542316627385,
+        "decode_us_per_record": 6.272955612837339,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr-array",
+      "codec": "cdr",
+      "case": "integer6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3987.1310289389066,
+        "decode_us_per_record": 5420.349344978166,
+        "size_mean_bytes": 16
+      },
+      "measured": {
+        "codec": "cdr-array",
+        "case": "integer6",
+        "size_mean_bytes": 16,
+        "encode_us_per_record": 2060.7087520938026,
+        "decode_us_per_record": 1478.4924516908213,
+        "encode_us_per_payload": 2060.7087520938026,
+        "decode_us_per_payload": 1478.4924516908213
+      },
+      "change_percent": {
+        "encode_us_per_record": -48.31600122652057,
+        "decode_us_per_record": -72.72329959579797,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr-array",
+      "codec": "cdr",
+      "case": "float6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3583.5894927536233,
+        "decode_us_per_record": 5431.6517467248905,
+        "size_mean_bytes": 28
+      },
+      "measured": {
+        "codec": "cdr-array",
+        "case": "float6",
+        "size_mean_bytes": 28,
+        "encode_us_per_record": 1957.6687898089172,
+        "decode_us_per_record": 1497.0714504283965,
+        "encode_us_per_payload": 1957.6687898089172,
+        "decode_us_per_payload": 1497.0714504283965
+      },
+      "change_percent": {
+        "encode_us_per_record": -45.371287817214565,
+        "decode_us_per_record": -72.43800743795694,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr-array",
+      "codec": "cdr",
+      "case": "integer48",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3067.6516749379653,
+        "decode_us_per_record": 4813.591085271318,
+        "size_mean_bytes": 100
+      },
+      "measured": {
+        "codec": "cdr-array",
+        "case": "integer48",
+        "size_mean_bytes": 100,
+        "encode_us_per_record": 1236.9552030456853,
+        "decode_us_per_record": 1348.6286071032187,
+        "encode_us_per_payload": 9895.641624365482,
+        "decode_us_per_payload": 10789.02885682575
+      },
+      "change_percent": {
+        "encode_us_per_record": -59.67745578315375,
+        "decode_us_per_record": -71.9829004331139,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr",
+      "codec": "cdr",
+      "case": "integer6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3987.1310289389066,
+        "decode_us_per_record": 5420.349344978166,
+        "size_mean_bytes": 16
+      },
+      "measured": {
+        "codec": "cdr",
+        "case": "integer6",
+        "size_mean_bytes": 16,
+        "encode_us_per_record": 3762.6892097264436,
+        "decode_us_per_record": 5076.352551020408,
+        "encode_us_per_payload": 3762.6892097264436,
+        "decode_us_per_payload": 5076.352551020408
+      },
+      "change_percent": {
+        "encode_us_per_record": -5.629155841216327,
+        "decode_us_per_record": -6.346395260970839,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr",
+      "codec": "cdr",
+      "case": "float6",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3583.5894927536233,
+        "decode_us_per_record": 5431.6517467248905,
+        "size_mean_bytes": 28
+      },
+      "measured": {
+        "codec": "cdr",
+        "case": "float6",
+        "size_mean_bytes": 28,
+        "encode_us_per_record": 3472.817415730337,
+        "decode_us_per_record": 5037.587044534413,
+        "encode_us_per_payload": 3472.817415730337,
+        "decode_us_per_payload": 5037.587044534413
+      },
+      "change_percent": {
+        "encode_us_per_record": -3.091092806452256,
+        "decode_us_per_record": -7.254969953257517,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "cdr",
+      "codec": "cdr",
+      "case": "integer48",
+      "adopted": true,
+      "baseline": {
+        "encode_us_per_record": 3067.6516749379653,
+        "decode_us_per_record": 4813.591085271318,
+        "size_mean_bytes": 100
+      },
+      "measured": {
+        "codec": "cdr",
+        "case": "integer48",
+        "size_mean_bytes": 100,
+        "encode_us_per_record": 2955.2335526315787,
+        "decode_us_per_record": 4585.618518518519,
+        "encode_us_per_payload": 23641.86842105263,
+        "decode_us_per_payload": 36684.94814814815
+      },
+      "change_percent": {
+        "encode_us_per_record": -3.6646312625653543,
+        "decode_us_per_record": -4.73601855068978,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "json",
+      "codec": "json",
+      "case": "integer6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 796.8462301587301,
+        "decode_us_per_record": 354.8101404409544,
+        "size_mean_bytes": 31.96875
+      },
+      "measured": {
+        "codec": "json",
+        "case": "integer6",
+        "size_mean_bytes": 31.96875,
+        "encode_us_per_record": 791.4821311475409,
+        "decode_us_per_record": 355.31110102843314,
+        "encode_us_per_payload": 791.4821311475409,
+        "decode_us_per_payload": 355.31110102843314
+      },
+      "change_percent": {
+        "encode_us_per_record": -0.673166140237702,
+        "decode_us_per_record": 0.1411911696932222,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "json",
+      "codec": "json",
+      "case": "float6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 1804.5314338235294,
+        "decode_us_per_record": 814.7062204192022,
+        "size_mean_bytes": 89.3125
+      },
+      "measured": {
+        "codec": "json",
+        "case": "float6",
+        "size_mean_bytes": 89.3125,
+        "encode_us_per_record": 1795.172767203514,
+        "decode_us_per_record": 815.5167569397428,
+        "encode_us_per_payload": 1795.172767203514,
+        "decode_us_per_payload": 815.5167569397428
+      },
+      "change_percent": {
+        "encode_us_per_record": -0.5186203157561908,
+        "decode_us_per_record": 0.09948819589513658,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "json",
+      "codec": "json",
+      "case": "integer48",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 194.55625781668752,
+        "decode_us_per_record": 137.16414624808576,
+        "size_mean_bytes": 248.75
+      },
+      "measured": {
+        "codec": "json",
+        "case": "integer48",
+        "size_mean_bytes": 248.75,
+        "encode_us_per_record": 192.53807319223986,
+        "decode_us_per_record": 137.4664408079775,
+        "encode_us_per_payload": 1540.304585537919,
+        "decode_us_per_payload": 1099.73152646382
+      },
+      "change_percent": {
+        "encode_us_per_record": -1.0373270164094173,
+        "decode_us_per_record": 0.22038890494386898,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-resizable",
+      "codec": "messagepack",
+      "case": "integer6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 2644.2028907922913,
+        "decode_us_per_record": 2476.925702811245,
+        "size_mean_bytes": 16.71875
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "integer6",
+        "size_mean_bytes": 16.71875,
+        "encode_us_per_record": 2787.8896726862304,
+        "decode_us_per_record": 2412.755870841487,
+        "encode_us_per_payload": 2787.8896726862304,
+        "decode_us_per_payload": 2412.755870841487
+      },
+      "change_percent": {
+        "encode_us_per_record": 5.43403013415833,
+        "decode_us_per_record": -2.590704755371831,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-resizable",
+      "codec": "messagepack",
+      "case": "float6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 2700.536105032823,
+        "decode_us_per_record": 2484.239939637827,
+        "size_mean_bytes": 47.9375
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "float6",
+        "size_mean_bytes": 47.9375,
+        "encode_us_per_record": 2601.6321202531644,
+        "decode_us_per_record": 2409.043701171875,
+        "encode_us_per_payload": 2601.6321202531644,
+        "decode_us_per_payload": 2409.043701171875
+      },
+      "change_percent": {
+        "encode_us_per_record": -3.6623833540065265,
+        "decode_us_per_record": -3.02693138718777,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-resizable",
+      "codec": "messagepack",
+      "case": "integer48",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 1356.6524220489978,
+        "decode_us_per_record": 1177.2925531914893,
+        "size_mean_bytes": 128.75
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "integer48",
+        "size_mean_bytes": 128.75,
+        "encode_us_per_record": 1287.393253968254,
+        "decode_us_per_record": 1163.5482981783318,
+        "encode_us_per_payload": 10299.146031746031,
+        "decode_us_per_payload": 9308.386385426655
+      },
+      "change_percent": {
+        "encode_us_per_record": -5.105151986987155,
+        "decode_us_per_record": -1.1674460163617395,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-fixed",
+      "codec": "messagepack",
+      "case": "integer6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 2644.2028907922913,
+        "decode_us_per_record": 2476.925702811245,
+        "size_mean_bytes": 16.71875
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "integer6",
+        "size_mean_bytes": 16.71875,
+        "encode_us_per_record": 3087.0411471321695,
+        "decode_us_per_record": 2522.528629856851,
+        "encode_us_per_payload": 3087.0411471321695,
+        "decode_us_per_payload": 2522.528629856851
+      },
+      "change_percent": {
+        "encode_us_per_record": 16.74751426533647,
+        "decode_us_per_record": 1.8411100096320077,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-fixed",
+      "codec": "messagepack",
+      "case": "float6",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 2700.536105032823,
+        "decode_us_per_record": 2484.239939637827,
+        "size_mean_bytes": 47.9375
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "float6",
+        "size_mean_bytes": 47.9375,
+        "encode_us_per_record": 3013.0603658536584,
+        "decode_us_per_record": 2547.1784607438017,
+        "encode_us_per_payload": 3013.0603658536584,
+        "decode_us_per_payload": 2547.1784607438017
+      },
+      "change_percent": {
+        "encode_us_per_record": 11.57267478255164,
+        "decode_us_per_record": 2.533512166105445,
+        "size_mean_bytes": 0.0
+      }
+    },
+    {
+      "variant": "messagepack-fixed",
+      "codec": "messagepack",
+      "case": "integer48",
+      "adopted": false,
+      "baseline": {
+        "encode_us_per_record": 1356.6524220489978,
+        "decode_us_per_record": 1177.2925531914893,
+        "size_mean_bytes": 128.75
+      },
+      "measured": {
+        "codec": "messagepack",
+        "case": "integer48",
+        "size_mean_bytes": 128.75,
+        "encode_us_per_record": 1563.3638250319284,
+        "decode_us_per_record": 1339.4318681318682,
+        "encode_us_per_payload": 12506.910600255427,
+        "decode_us_per_payload": 10715.454945054946
+      },
+      "change_percent": {
+        "encode_us_per_record": 15.236872733454266,
+        "decode_us_per_record": 13.772219530382657,
+        "size_mean_bytes": 0.0
+      }
+    }
+  ],
+  "runs": [
+    {
+      "codec": "cbor-numbers",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "cbor-numbers",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 13,
+          "size_max": 18,
+          "size_mean": 16.9375,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 29680,
+          "records_per_payload": 1,
+          "wall_ms": 10002.494,
+          "active_ms": 9255.302,
+          "us_per_op": 311.836320754717,
+          "us_per_record": 311.836320754717,
+          "ops_per_s": 2967.259965364638,
+          "checksum": 502700
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 9600,
+          "records_per_payload": 1,
+          "wall_ms": 10005.697,
+          "active_ms": 9651.755,
+          "us_per_op": 1005.3911458333333,
+          "us_per_record": 1005.3911458333333,
+          "ops_per_s": 959.4533993983628,
+          "checksum": 315065900
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 16,
+          "size_max": 29,
+          "size_mean": 28.46875,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 25336,
+          "records_per_payload": 1,
+          "wall_ms": 10001.705,
+          "active_ms": 9349.131,
+          "us_per_op": 369.0058020208399,
+          "us_per_record": 369.0058020208399,
+          "ops_per_s": 2533.16809483983,
+          "checksum": 315787180
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 9160,
+          "records_per_payload": 1,
+          "wall_ms": 10007.786,
+          "active_ms": 9691.69,
+          "us_per_op": 1058.0447598253274,
+          "us_per_record": 1058.0447598253274,
+          "ops_per_s": 915.2873572636346,
+          "checksum": 615729956
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 123,
+          "size_max": 135,
+          "size_mean": 129.5,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 9881,
+          "records_per_payload": 8,
+          "wall_ms": 10000.099,
+          "active_ms": 8046.123,
+          "us_per_op": 814.3024997469892,
+          "us_per_record": 101.78781246837364,
+          "ops_per_s": 988.0902179068427,
+          "checksum": 617009568
+        },
+        {
+          "codec": "cbor-numbers",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 5276,
+          "records_per_payload": 8,
+          "wall_ms": 10001.639,
+          "active_ms": 8545.187,
+          "us_per_op": 1619.6336239575437,
+          "us_per_record": 202.45420299469296,
+          "ops_per_s": 527.513540530707,
+          "checksum": 789769876
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 27472,
+          "app_ms": 11.58
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 27543,
+          "app_ms": 80.57
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 32542,
+          "app_ms": 5081.78
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 37545,
+          "app_ms": 10082.94
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 47549,
+          "app_ms": 20090.13
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 52552,
+          "app_ms": 25090.95
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 62562,
+          "app_ms": 35101.25
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 67601,
+          "app_ms": 40139.63
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 67673,
+          "app_ms": 40211.25
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 72671,
+          "app_ms": 45211.79
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 77673,
+          "app_ms": 50212.95
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 87680,
+          "app_ms": 60219.06
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 92681,
+          "app_ms": 65219.91
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 102693,
+          "app_ms": 75232.26
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 107875,
+          "app_ms": 80415.71
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 108000,
+          "app_ms": 80542.36
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 113002,
+          "app_ms": 85542.77
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 118002,
+          "app_ms": 90543.95
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 128009,
+          "app_ms": 100548.44
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 133011,
+          "app_ms": 105549.94
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 143017,
+          "app_ms": 115556.02
+        },
+        {
+          "name": "done",
+          "host_ms": 148017,
+          "app_ms": 120556.86
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 26787
+        }
+      ],
+      "last_record": {
+        "ms": 150170,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "cbor",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "cbor",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 13,
+          "size_max": 18,
+          "size_mean": 16.9375,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 7192,
+          "records_per_payload": 1,
+          "wall_ms": 10007.705,
+          "active_ms": 9747.137,
+          "us_per_op": 1355.2748887652947,
+          "us_per_record": 1355.2748887652947,
+          "ops_per_s": 718.6462830389186,
+          "checksum": 121810
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 9616,
+          "records_per_payload": 1,
+          "wall_ms": 10005.35,
+          "active_ms": 9652.813,
+          "us_per_op": 1003.8283069883528,
+          "us_per_record": 1003.8283069883528,
+          "ops_per_s": 961.0858190867885,
+          "checksum": 314938690
+        },
+        {
+          "codec": "cbor",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 16,
+          "size_max": 29,
+          "size_mean": 28.46875,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 7000,
+          "records_per_payload": 1,
+          "wall_ms": 10000.987,
+          "active_ms": 9744.477,
+          "us_per_op": 1392.068142857143,
+          "us_per_record": 1392.068142857143,
+          "ops_per_s": 699.93091681851,
+          "checksum": 315137967
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 9152,
+          "records_per_payload": 1,
+          "wall_ms": 10010.548,
+          "active_ms": 9695.54,
+          "us_per_op": 1059.3902972027972,
+          "us_per_record": 1059.3902972027972,
+          "ops_per_s": 914.2356642213792,
+          "checksum": 615021551
+        },
+        {
+          "codec": "cbor",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 123,
+          "size_max": 135,
+          "size_mean": 129.5,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 2597,
+          "records_per_payload": 8,
+          "wall_ms": 10001.821,
+          "active_ms": 9222.331,
+          "us_per_op": 3551.1478629187523,
+          "us_per_record": 443.89348286484403,
+          "ops_per_s": 259.65271724019055,
+          "checksum": 615357856
+        },
+        {
+          "codec": "cbor",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 5277,
+          "records_per_payload": 8,
+          "wall_ms": 10000.342,
+          "active_ms": 8543.518,
+          "us_per_op": 1619.010422588592,
+          "us_per_record": 202.376302823574,
+          "ops_per_s": 527.681953277198,
+          "checksum": 788177356
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 33156,
+          "app_ms": 11.55
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 33250,
+          "app_ms": 104.66
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 38253,
+          "app_ms": 5105.76
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 43254,
+          "app_ms": 10106.92
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 53267,
+          "app_ms": 20119.11
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 58269,
+          "app_ms": 25119.91
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 68277,
+          "app_ms": 35129.87
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 73296,
+          "app_ms": 40149.51
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 73410,
+          "app_ms": 40265.47
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 78413,
+          "app_ms": 45266.73
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 83414,
+          "app_ms": 50267.89
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 93419,
+          "app_ms": 60273.43
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 98422,
+          "app_ms": 65274.92
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 108437,
+          "app_ms": 75289.92
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 113622,
+          "app_ms": 80475.68
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 113830,
+          "app_ms": 80683.87
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 118831,
+          "app_ms": 85684.73
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 123831,
+          "app_ms": 90685.92
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 133837,
+          "app_ms": 100692.4
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 138839,
+          "app_ms": 105693.93
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 148843,
+          "app_ms": 115698.88
+        },
+        {
+          "name": "done",
+          "host_ms": 153845,
+          "app_ms": 120699.83
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 32472
+        }
+      ],
+      "last_record": {
+        "ms": 155993,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "cdr-array",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "cdr-array",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 16,
+          "size_max": 16,
+          "size_mean": 16,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 4776,
+          "records_per_payload": 1,
+          "wall_ms": 10002.91,
+          "active_ms": 9841.945,
+          "us_per_op": 2060.7087520938026,
+          "us_per_record": 2060.7087520938026,
+          "ops_per_s": 477.46105883187994,
+          "checksum": 76416
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 6624,
+          "records_per_payload": 1,
+          "wall_ms": 10006.967,
+          "active_ms": 9793.534,
+          "us_per_op": 1478.4924516908213,
+          "us_per_record": 1478.4924516908213,
+          "ops_per_s": 661.9388272190764,
+          "checksum": 217125024
+        },
+        {
+          "codec": "cdr-array",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 28,
+          "size_max": 28,
+          "size_mean": 28,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 5024,
+          "records_per_payload": 1,
+          "wall_ms": 10009.102,
+          "active_ms": 9835.328,
+          "us_per_op": 1957.6687898089172,
+          "us_per_record": 1957.6687898089172,
+          "ops_per_s": 501.94313136183445,
+          "checksum": 217265696
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 6536,
+          "records_per_payload": 1,
+          "wall_ms": 10001.283,
+          "active_ms": 9784.859,
+          "us_per_op": 1497.0714504283965,
+          "us_per_record": 1497.0714504283965,
+          "ops_per_s": 653.5161538774576,
+          "checksum": 431227864
+        },
+        {
+          "codec": "cdr-array",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 100,
+          "size_max": 100,
+          "size_mean": 100,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 985,
+          "records_per_payload": 8,
+          "wall_ms": 10008.101,
+          "active_ms": 9747.207,
+          "us_per_op": 9895.641624365482,
+          "us_per_record": 1236.9552030456853,
+          "ops_per_s": 98.42026973948404,
+          "checksum": 431326364
+        },
+        {
+          "codec": "cdr-array",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 901,
+          "records_per_payload": 8,
+          "wall_ms": 10003.194,
+          "active_ms": 9720.915,
+          "us_per_op": 10789.02885682575,
+          "us_per_record": 1348.6286071032187,
+          "ops_per_s": 90.07123124873915,
+          "checksum": 460706736
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 19354,
+          "app_ms": 17.45
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 19485,
+          "app_ms": 149.05
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 24488,
+          "app_ms": 5149.85
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 29489,
+          "app_ms": 10151.04
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 39494,
+          "app_ms": 20158.58
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 44497,
+          "app_ms": 25160.01
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 54508,
+          "app_ms": 35171.64
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 59559,
+          "app_ms": 40221.85
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 59685,
+          "app_ms": 40350.24
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 64688,
+          "app_ms": 45350.86
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 69690,
+          "app_ms": 50352.04
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 79704,
+          "app_ms": 60365.74
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 84705,
+          "app_ms": 65367.01
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 94711,
+          "app_ms": 75372.95
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 99978,
+          "app_ms": 80642.31
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 100778,
+          "app_ms": 81441.59
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 105781,
+          "app_ms": 86442.85
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 110782,
+          "app_ms": 91444.08
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 120794,
+          "app_ms": 101456.6
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 125794,
+          "app_ms": 106458.01
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 135802,
+          "app_ms": 116465.84
+        },
+        {
+          "name": "done",
+          "host_ms": 140805,
+          "app_ms": 121466.97
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 18665
+        }
+      ],
+      "last_record": {
+        "ms": 142958,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "cdr",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "cdr",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 16,
+          "size_max": 16,
+          "size_mean": 16,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 2632,
+          "records_per_payload": 1,
+          "wall_ms": 10006.4,
+          "active_ms": 9903.398,
+          "us_per_op": 3762.6892097264436,
+          "us_per_record": 3762.6892097264436,
+          "ops_per_s": 263.0316597377678,
+          "checksum": 42112
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 1960,
+          "records_per_payload": 1,
+          "wall_ms": 10032.347,
+          "active_ms": 9949.651,
+          "us_per_op": 5076.352551020408,
+          "us_per_record": 5076.352551020408,
+          "ops_per_s": 195.36804299133593,
+          "checksum": 64062488
+        },
+        {
+          "codec": "cdr",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 28,
+          "size_max": 28,
+          "size_mean": 28,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 2848,
+          "records_per_payload": 1,
+          "wall_ms": 10000.161,
+          "active_ms": 9890.584,
+          "us_per_op": 3472.817415730337,
+          "us_per_record": 3472.817415730337,
+          "ops_per_s": 284.7954147938218,
+          "checksum": 64142232
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 1976,
+          "records_per_payload": 1,
+          "wall_ms": 10038.09,
+          "active_ms": 9954.272,
+          "us_per_op": 5037.587044534413,
+          "us_per_record": 5037.587044534413,
+          "ops_per_s": 196.8501975973517,
+          "checksum": 128686880
+        },
+        {
+          "codec": "cdr",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 100,
+          "size_max": 100,
+          "size_mean": 100,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 418,
+          "records_per_payload": 8,
+          "wall_ms": 10015.816,
+          "active_ms": 9882.301,
+          "us_per_op": 23641.86842105263,
+          "us_per_record": 2955.2335526315787,
+          "ops_per_s": 41.733993515855325,
+          "checksum": 128728680
+        },
+        {
+          "codec": "cdr",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 270,
+          "records_per_payload": 8,
+          "wall_ms": 10001.411,
+          "active_ms": 9904.936,
+          "us_per_op": 36684.94814814815,
+          "us_per_record": 4585.618518518519,
+          "ops_per_s": 26.99619083747283,
+          "checksum": 137309406
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 24324,
+          "app_ms": 18.16
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 24621,
+          "app_ms": 312.91
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 29622,
+          "app_ms": 5314.02
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 34624,
+          "app_ms": 10315.18
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 44634,
+          "app_ms": 20326.32
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 49637,
+          "app_ms": 25327.19
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 59672,
+          "app_ms": 35364.12
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 64701,
+          "app_ms": 40392.24
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 64986,
+          "app_ms": 40680.12
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 69988,
+          "app_ms": 45681.01
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 74988,
+          "app_ms": 50682.21
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 84993,
+          "app_ms": 60687.06
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 89996,
+          "app_ms": 65688.16
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 100038,
+          "app_ms": 75730.73
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 105293,
+          "app_ms": 80985.16
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 107380,
+          "app_ms": 83074.36
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 112390,
+          "app_ms": 88075.01
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 117421,
+          "app_ms": 93076.21
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 127423,
+          "app_ms": 103116.84
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 132442,
+          "app_ms": 108118.15
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 142451,
+          "app_ms": 118141.83
+        },
+        {
+          "name": "done",
+          "host_ms": 147450,
+          "app_ms": 123143.1
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 23635
+        }
+      ],
+      "last_record": {
+        "ms": 149597,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "json",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "json",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 25,
+          "size_max": 33,
+          "size_mean": 31.96875,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 12200,
+          "records_per_payload": 1,
+          "wall_ms": 10001.84,
+          "active_ms": 9656.082,
+          "us_per_op": 791.4821311475409,
+          "us_per_record": 791.4821311475409,
+          "ops_per_s": 1219.7755612967214,
+          "checksum": 390007
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 26448,
+          "records_per_payload": 1,
+          "wall_ms": 10000.377,
+          "active_ms": 9397.268,
+          "us_per_op": 355.31110102843314,
+          "us_per_record": 355.31110102843314,
+          "ops_per_s": 2644.7002947988863,
+          "checksum": 866741031
+        },
+        {
+          "codec": "json",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 43,
+          "size_max": 96,
+          "size_mean": 89.3125,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 5464,
+          "records_per_payload": 1,
+          "wall_ms": 10004.806,
+          "active_ms": 9808.824,
+          "us_per_op": 1795.172767203514,
+          "us_per_record": 1795.172767203514,
+          "ops_per_s": 546.1375263048578,
+          "checksum": 867229015
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 11816,
+          "records_per_payload": 1,
+          "wall_ms": 10000.073,
+          "active_ms": 9636.146,
+          "us_per_op": 815.5167569397428,
+          "us_per_record": 815.5167569397428,
+          "ops_per_s": 1181.591374382967,
+          "checksum": 1254200943
+        },
+        {
+          "codec": "json",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 234,
+          "size_max": 257,
+          "size_mean": 248.75,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 5670,
+          "records_per_payload": 8,
+          "wall_ms": 10000.784,
+          "active_ms": 8733.527,
+          "us_per_op": 1540.304585537919,
+          "us_per_record": 192.53807319223986,
+          "ops_per_s": 566.9555506848263,
+          "checksum": 1255611349
+        },
+        {
+          "codec": "json",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 7822,
+          "records_per_payload": 8,
+          "wall_ms": 10000.114,
+          "active_ms": 8602.1,
+          "us_per_op": 1099.73152646382,
+          "us_per_record": 137.4664408079775,
+          "ops_per_s": 782.1910830216535,
+          "checksum": 1511648459
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 23420,
+          "app_ms": 9.73
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 23488,
+          "app_ms": 77.2
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 28493,
+          "app_ms": 5078.8
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 33491,
+          "app_ms": 10079.96
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 43497,
+          "app_ms": 20086.46
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 48499,
+          "app_ms": 25087.95
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 58504,
+          "app_ms": 35092.82
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 63526,
+          "app_ms": 40114.03
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 63635,
+          "app_ms": 40220.48
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 68632,
+          "app_ms": 45221.8
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 73634,
+          "app_ms": 50222.97
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 83644,
+          "app_ms": 60232.11
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 88645,
+          "app_ms": 65232.92
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 98651,
+          "app_ms": 75237.64
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 103860,
+          "app_ms": 80446.59
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 103988,
+          "app_ms": 80576.96
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 108992,
+          "app_ms": 85577.78
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 113991,
+          "app_ms": 90578.96
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 123995,
+          "app_ms": 100584.21
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 129011,
+          "app_ms": 105584.98
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 139025,
+          "app_ms": 115604.35
+        },
+        {
+          "name": "done",
+          "host_ms": 144021,
+          "app_ms": 120605.86
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 22737
+        }
+      ],
+      "last_record": {
+        "ms": 146175,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "messagepack",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 13,
+          "size_max": 17,
+          "size_mean": 16.71875,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 3544,
+          "records_per_payload": 1,
+          "wall_ms": 10008.88,
+          "active_ms": 9880.281,
+          "us_per_op": 2787.8896726862304,
+          "us_per_record": 2787.8896726862304,
+          "ops_per_s": 354.0855720120533,
+          "checksum": 59251
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 4088,
+          "records_per_payload": 1,
+          "wall_ms": 10006.872,
+          "active_ms": 9863.346,
+          "us_per_op": 2412.755870841487,
+          "us_per_record": 2412.755870841487,
+          "ops_per_s": 408.5192655607067,
+          "checksum": 133807803
+        },
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 23,
+          "size_max": 49,
+          "size_mean": 47.9375,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 3792,
+          "records_per_payload": 1,
+          "wall_ms": 10002.142,
+          "active_ms": 9865.389,
+          "us_per_op": 2601.6321202531644,
+          "us_per_record": 2601.6321202531644,
+          "ops_per_s": 379.118792754592,
+          "checksum": 133989565
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 4096,
+          "records_per_payload": 1,
+          "wall_ms": 10008.508,
+          "active_ms": 9867.443,
+          "us_per_op": 2409.043701171875,
+          "us_per_record": 2409.043701171875,
+          "ops_per_s": 409.25180856127605,
+          "checksum": 268203197
+        },
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 122,
+          "size_max": 131,
+          "size_mean": 128.75,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 945,
+          "records_per_payload": 8,
+          "wall_ms": 10001.057,
+          "active_ms": 9732.693,
+          "us_per_op": 10299.146031746031,
+          "us_per_record": 1287.393253968254,
+          "ops_per_s": 94.49001240568872,
+          "checksum": 268324893
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 1043,
+          "records_per_payload": 8,
+          "wall_ms": 10000.772,
+          "active_ms": 9708.647,
+          "us_per_op": 9308.386385426655,
+          "us_per_record": 1163.5482981783318,
+          "ops_per_s": 104.29194866156332,
+          "checksum": 302239795
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 25128,
+          "app_ms": 9.65
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 25311,
+          "app_ms": 193.32
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 30316,
+          "app_ms": 5194.71
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 35315,
+          "app_ms": 10195.88
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 45329,
+          "app_ms": 20209.15
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 50330,
+          "app_ms": 25209.87
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 60341,
+          "app_ms": 35221.3
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 65383,
+          "app_ms": 40262.45
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 65560,
+          "app_ms": 40442.3
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 70564,
+          "app_ms": 45443.71
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 75565,
+          "app_ms": 50444.88
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 85572,
+          "app_ms": 60451.39
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 90574,
+          "app_ms": 65452.85
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 100585,
+          "app_ms": 75465.86
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 105833,
+          "app_ms": 80677.27
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 106467,
+          "app_ms": 81349.3
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 111470,
+          "app_ms": 86349.71
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 116468,
+          "app_ms": 91350.89
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 126474,
+          "app_ms": 101356.35
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 131476,
+          "app_ms": 106357.89
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 141481,
+          "app_ms": 116363.13
+        },
+        {
+          "name": "done",
+          "host_ms": 146483,
+          "app_ms": 121363.8
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 24445
+        }
+      ],
+      "last_record": {
+        "ms": 148633,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "combined"
+    },
+    {
+      "codec": "messagepack",
+      "completed": true,
+      "bench": [
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "integer6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 13,
+          "size_max": 17,
+          "size_mean": 16.71875,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer6",
+          "direction": "encode",
+          "ops": 3208,
+          "records_per_payload": 1,
+          "wall_ms": 10019.461,
+          "active_ms": 9903.228,
+          "us_per_op": 3087.0411471321695,
+          "us_per_record": 3087.0411471321695,
+          "ops_per_s": 320.1769037276556,
+          "checksum": 53629
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer6",
+          "direction": "decode",
+          "ops": 3912,
+          "records_per_payload": 1,
+          "wall_ms": 10007.769,
+          "active_ms": 9868.132,
+          "us_per_op": 2522.528629856851,
+          "us_per_record": 2522.528629856851,
+          "ops_per_s": 390.8963126546986,
+          "checksum": 128035189
+        },
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "float6",
+          "samples": 32,
+          "values_per_payload": 6,
+          "records_per_payload": 1,
+          "size_min": 23,
+          "size_max": 49,
+          "size_mean": 47.9375,
+          "first_input": [
+            0,
+            -32,
+            0.0009765625,
+            1.2345000505447388,
+            0,
+            1
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "float6",
+          "direction": "encode",
+          "ops": 3280,
+          "records_per_payload": 1,
+          "wall_ms": 10001.323,
+          "active_ms": 9882.838,
+          "us_per_op": 3013.0603658536584,
+          "us_per_record": 3013.0603658536584,
+          "ops_per_s": 327.9566113403197,
+          "checksum": 128192407
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "float6",
+          "direction": "decode",
+          "ops": 3872,
+          "records_per_payload": 1,
+          "wall_ms": 10002.457,
+          "active_ms": 9862.675,
+          "us_per_op": 2547.1784607438017,
+          "us_per_record": 2547.1784607438017,
+          "ops_per_s": 387.1048883289376,
+          "checksum": 255066231
+        },
+        {
+          "codec": "messagepack",
+          "event": "validated",
+          "case": "integer48",
+          "samples": 32,
+          "values_per_payload": 48,
+          "records_per_payload": 8,
+          "size_min": 122,
+          "size_max": 131,
+          "size_mean": 128.75,
+          "first_input": [
+            0,
+            -32768,
+            1,
+            1024,
+            0,
+            65535,
+            2114,
+            -30654,
+            0,
+            1024,
+            127,
+            63421,
+            4228,
+            -28540,
+            -1,
+            1024,
+            254,
+            61307,
+            6342,
+            -26426,
+            -2,
+            1024,
+            381,
+            59193,
+            8456,
+            -24312,
+            -3,
+            1024,
+            508,
+            57079,
+            10570,
+            -22198,
+            -4,
+            1024,
+            635,
+            54965,
+            12684,
+            -20084,
+            -5,
+            1024,
+            762,
+            52851,
+            14798,
+            -17970,
+            -6,
+            1024,
+            889,
+            50737
+          ]
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer48",
+          "direction": "encode",
+          "ops": 783,
+          "records_per_payload": 8,
+          "wall_ms": 10008.815,
+          "active_ms": 9792.911,
+          "us_per_op": 12506.910600255427,
+          "us_per_record": 1563.3638250319284,
+          "ops_per_s": 78.23103933882282,
+          "checksum": 255167065
+        },
+        {
+          "codec": "messagepack",
+          "event": "result",
+          "case": "integer48",
+          "direction": "decode",
+          "ops": 910,
+          "records_per_payload": 8,
+          "wall_ms": 10002.218,
+          "active_ms": 9751.064,
+          "us_per_op": 10715.454945054946,
+          "us_per_record": 1339.4318681318682,
+          "ops_per_s": 90.9798206757741,
+          "checksum": 284718671
+        }
+      ],
+      "phases": [
+        {
+          "name": "integer6:validate",
+          "host_ms": 27627,
+          "app_ms": 10.38
+        },
+        {
+          "name": "integer6:stabilize",
+          "host_ms": 27823,
+          "app_ms": 205.46
+        },
+        {
+          "name": "integer6:baseline",
+          "host_ms": 32824,
+          "app_ms": 5206.39
+        },
+        {
+          "name": "integer6:encode",
+          "host_ms": 37825,
+          "app_ms": 10207.57
+        },
+        {
+          "name": "integer6:encode-recovery",
+          "host_ms": 47849,
+          "app_ms": 20231.59
+        },
+        {
+          "name": "integer6:decode",
+          "host_ms": 52850,
+          "app_ms": 25232.56
+        },
+        {
+          "name": "integer6:decode-recovery",
+          "host_ms": 62862,
+          "app_ms": 35244.85
+        },
+        {
+          "name": "float6:validate",
+          "host_ms": 67881,
+          "app_ms": 40264.41
+        },
+        {
+          "name": "float6:stabilize",
+          "host_ms": 68074,
+          "app_ms": 40459.52
+        },
+        {
+          "name": "float6:baseline",
+          "host_ms": 73077,
+          "app_ms": 45460.4
+        },
+        {
+          "name": "float6:encode",
+          "host_ms": 78077,
+          "app_ms": 50461.57
+        },
+        {
+          "name": "float6:encode-recovery",
+          "host_ms": 88082,
+          "app_ms": 60467.45
+        },
+        {
+          "name": "float6:decode",
+          "host_ms": 93089,
+          "app_ms": 65468.57
+        },
+        {
+          "name": "float6:decode-recovery",
+          "host_ms": 103091,
+          "app_ms": 75475.49
+        },
+        {
+          "name": "integer48:validate",
+          "host_ms": 108298,
+          "app_ms": 80681.85
+        },
+        {
+          "name": "integer48:stabilize",
+          "host_ms": 109058,
+          "app_ms": 81441.56
+        },
+        {
+          "name": "integer48:baseline",
+          "host_ms": 114059,
+          "app_ms": 86442.38
+        },
+        {
+          "name": "integer48:encode",
+          "host_ms": 119061,
+          "app_ms": 91443.58
+        },
+        {
+          "name": "integer48:encode-recovery",
+          "host_ms": 129073,
+          "app_ms": 101456.84
+        },
+        {
+          "name": "integer48:decode",
+          "host_ms": 134076,
+          "app_ms": 106457.57
+        },
+        {
+          "name": "integer48:decode-recovery",
+          "host_ms": 144083,
+          "app_ms": 116464.31
+        },
+        {
+          "name": "done",
+          "host_ms": 149083,
+          "app_ms": 121465.46
+        }
+      ],
+      "threads": [
+        {
+          "event": "info_threads",
+          "thread": 1,
+          "data": {
+            "threads": [
+              {
+                "id": 1,
+                "active": true,
+                "name": "main",
+                "state": "Running"
+              }
+            ]
+          },
+          "host_ms": 26941
+        }
+      ],
+      "last_record": {
+        "ms": 151239,
+        "type": "exit",
+        "text": "code=2 signal=null done=true snapshots=true"
+      },
+      "stage": "messagepack-fixed"
+    }
+  ],
+  "final_source_hashes": {
+    "modules/codec/cbor/cbor.ts": "49e2c50f9cc52748c47fad8b8a78a1e9242218dcb6d4d0ab3d024d195fcb1187",
+    "modules/codec/cbor/cbor.c": "a6f762d09804a644bd9f3e9c01e94fd427247aa7fc4ff09aad2e78dd45d2afad",
+    "modules/codec/cbor/manifest.json": "99cd5c246d198c7bd68f8ef8956ed0d8fc9d3748a841fb2169607761a8e8d857",
+    "modules/codec/cdr/cdr.ts": "3f53470d55863f39c6ff0362b3333bf197c319349ea6089ed217d2724ad11420",
+    "modules/codec/cdr/manifest.json": "440b3a50e5cffbf5e0995e47023f2299f0c139d0be5d58ef7dc0fa57e00cc752",
+    "modules/codec/json/json.ts": "2923e8f461ede913f4662c3435346487acb5dd710dfc5a3d5b464e74c9813c7f",
+    "modules/codec/json/manifest.json": "9c3d3d44b86763565ba5b5f80f65203e526e4e287eafa409107db60f9988ad17",
+    "modules/codec/messagepack/manifest.json": "fb93da24b58e137725bc117d79119c60d3ee67308bf71082bba9c8721cfa1392",
+    "modules/codec/messagepack/messagepack.ts": "4fbe9263a66d214ca0cdc7ffea6d2d3b35e050adb57d3568f4e4c4639166219b"
+  }
+}

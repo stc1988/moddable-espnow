@@ -2,11 +2,20 @@
 
 320×240のディスプレイを持つESP32端末を2台使います。senderにはIMUが必要ですが、receiverには不要です。senderを傾けると、双方の画面でボールが動き、XYZの加速度を表示します。ボールの移動方向は加速度Xの正方向が左、Yの正方向が下です。UIはPocoで描画しています。
 
-それぞれの端末だけを接続し、リポジトリルートから実行します。
+送信側と受信側で同じ形式のアプリを選びます。
+
+| 形式        | 送信アプリ                               | 受信アプリ                                   |
+| ----------- | ---------------------------------------- | -------------------------------------------- |
+| CBOR        | [cbor/sender](cbor/sender)               | [cbor/receiver](cbor/receiver)               |
+| CDR         | [cdr/sender](cdr/sender)                 | [cdr/receiver](cdr/receiver)                 |
+| JSON        | [json/sender](json/sender)               | [json/receiver](json/receiver)               |
+| MessagePack | [messagepack/sender](messagepack/sender) | [messagepack/receiver](messagepack/receiver) |
+
+CDRの場合は書き込む端末だけを接続し、リポジトリのルートから次のコマンドを実行します。他の形式ではパスの `cdr` を表にあるディレクトリ名に置き換えます。
 
 ```sh
-(cd examples/imu-sync/sender && mcconfig -d -m -p esp32/m5stack_cores3)
-(cd examples/imu-sync/receiver && mcconfig -d -m -p esp32/m5stack_cores3)
+(cd examples/imu-sync/cdr/sender && mcconfig -dl -m -p esp32/m5stack_cores3)
+(cd examples/imu-sync/cdr/receiver && mcconfig -dl -m -p esp32/m5stack_cores3)
 ```
 
 各manifestの `config.imuSync` で設定します。
@@ -14,7 +23,6 @@
 | 設定              | 既定値            | 内容                                               |
 | ----------------- | ----------------- | -------------------------------------------------- |
 | role              | sender / receiver | 役割                                               |
-| codec             | cdr               | 両端末で同じ形式（`cbor` または `cdr`）を指定      |
 | channel           | 1                 | 両端末で同じWi-Fiチャネル                          |
 | interval          | 33                | 更新間隔（ms）、約30 Hz                            |
 | accelerationScale | 9.80665           | IMU値をgへ換算する除数。gを返すセンサーなら1       |
@@ -26,7 +34,9 @@ CoreS3のBMI270は `device.sensor.IMU` がm/s²で返すため、そのまま利
 
 senderが物理演算を行い、加速度XYZ・連番・正規化したボール座標を送ります。sender自身も送信時と同じ量子化された値を描画します。receiverは受信した位置を表示するため、欠落による積分誤差が蓄積しません。無線・描画の遅延による短い時間差はあります。
 
-無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) が12〜24バイトです。既定はCDRです。CBORを使うには両方のmanifestで `"codec": "cbor"` を設定してビルドします。サンプルには両方のコーデックが含まれるため、初回ビルドでは ESP Component Registry からCBORの依存コンポーネントを取得します。起動ログに選択したコーデックが表示されます。
+無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) が12〜24バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
+
+各形式のペイロード変換は、その形式のディレクトリにある `protocol.ts` が担当します。加速度と座標の量子化・復元は [shared/protocol.ts](shared/protocol.ts) にあります。
 
 ### CBOR ペイロード
 
@@ -68,6 +78,10 @@ struct ImuSnapshot {
 ```text
 00 01 00 02 49 01 00 00 00 00 ff ff 00 04 00 00 ff ff
 ```
+
+### JSONとMessagePackのペイロード
+
+CBORと同じ配列を、JSONではUTF-8のJSONテキスト、MessagePackではMessagePackの配列として符号化します。受信時に配列の長さ、識別子、バージョン、各整数の範囲を確認します。
 
 ### 同期と確認
 

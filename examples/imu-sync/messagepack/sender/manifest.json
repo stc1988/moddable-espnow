@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-messagepack-sender"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "sender"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "$(MODDABLE)/examples/manifest_commodetto.json",
+    "../../../modules"
+  ],
+  "modules": {
+    "main": "./main",
+    "imu-sync": "./protocol",
+    "bounce-view": "./view",
+    "bounce-model": "./model"
+  },
+  "resources": {
+    "*": "./ball",
+    "*-mask": "$(MODDABLE)/examples/assets/fonts/OpenSans-Semibold-18"
+  }
+}
