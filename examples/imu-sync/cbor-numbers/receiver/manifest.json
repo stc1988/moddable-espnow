@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-cbor-numbers-receiver"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "receiver"
+    }
+  }
+}

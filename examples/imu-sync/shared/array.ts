@@ -1,47 +1,61 @@
 import type { Fields, Snapshot } from "imu-sync";
-import { snapshotFromFields, VERSION } from "imu-sync";
+import { snapshotFromFields } from "imu-sync";
+import {
+  KIND,
+  NUMERIC_KIND,
+  NUMERIC_VERSION,
+  readFields,
+  VERSION,
+} from "imu-sync/schema";
 
-type Message = [kind: "imu", version: number, ...Fields];
+type Message = [kind: typeof KIND, version: number, ...Fields];
 
-function inRange(value: unknown, min: number, max: number): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= min &&
-    value <= max
-  );
+function reader(
+  decodeMessage: (buffer: ArrayBuffer) => unknown,
+  acceptNumeric: boolean,
+) {
+  return (buffer: ArrayBuffer): Snapshot | undefined => {
+    if (!(buffer instanceof ArrayBuffer)) return undefined;
+    let message: unknown;
+    try {
+      message = decodeMessage(buffer);
+    } catch {
+      return undefined;
+    }
+    if (!Array.isArray(message)) return undefined;
+    const [kind, version] = message;
+    if (
+      !(kind === KIND && version === VERSION) &&
+      !(acceptNumeric && kind === NUMERIC_KIND && version === NUMERIC_VERSION)
+    )
+      return undefined;
+    const fields = readFields(message, 2);
+    return fields ? snapshotFromFields(fields) : undefined;
+  };
 }
 
 export function createArrayCodec(
   encodeMessage: (message: Message) => ArrayBuffer,
   decodeMessage: (buffer: ArrayBuffer) => unknown,
+  acceptNumeric = false,
 ) {
   return {
     encode(fields: Fields): ArrayBuffer {
-      return encodeMessage(["imu", VERSION, ...fields]);
+      return encodeMessage([KIND, VERSION, ...fields]);
     },
-    decode(buffer: ArrayBuffer): Snapshot | undefined {
-      if (!(buffer instanceof ArrayBuffer)) return undefined;
-      let message: unknown;
-      try {
-        message = decodeMessage(buffer);
-      } catch {
-        return undefined;
-      }
-      if (!Array.isArray(message) || message.length !== 8) return undefined;
-      const [kind, version, sequence, ax, ay, az, bx, by] = message;
-      if (
-        kind !== "imu" ||
-        version !== VERSION ||
-        !inRange(sequence, 0, 65535) ||
-        !inRange(ax, -32768, 32767) ||
-        !inRange(ay, -32768, 32767) ||
-        !inRange(az, -32768, 32767) ||
-        !inRange(bx, 0, 65535) ||
-        !inRange(by, 0, 65535)
-      )
-        return undefined;
-      return snapshotFromFields([sequence, ax, ay, az, bx, by]);
+    decode: reader(decodeMessage, acceptNumeric),
+  };
+}
+
+// Numeric CBOR is opt-in for sending. Both CBOR receivers accept v1 and v2.
+export function createNumericArrayCodec(
+  encodeMessage: (message: readonly number[]) => ArrayBuffer,
+  decodeMessage: (buffer: ArrayBuffer) => unknown,
+) {
+  return {
+    encode(fields: Fields): ArrayBuffer {
+      return encodeMessage([NUMERIC_KIND, NUMERIC_VERSION, ...fields]);
     },
+    decode: reader(decodeMessage, true),
   };
 }

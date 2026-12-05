@@ -9,8 +9,10 @@
   "scripts": {
     "check": "biome check .",
     "format": "biome format --write .",
-    "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "npm run check:imu-schema && tsc --noEmit",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "generate:imu": "node examples/imu-sync/generate.mjs",
+    "check:imu-schema": "node examples/imu-sync/generate.mjs --check"
   },
   "repository": {
     "type": "git",
@@ -33,6 +35,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@moddable/typings": "^10.1.1",
+    "cddlparser": "0.6.0",
     "typescript": "^7.0.2"
   }
 }

@@ -1,5 +1,20 @@
 {
-  "build": {"NAME": "espnow-codec-checks"},
-  "include": ["$(MODDABLE)/examples/manifest_base.json", "../../../modules/codec/cbor", "../../../modules/codec/cdr", "../../../modules/codec/messagepack"],
-  "modules": {"main": "./main"}
+  "build": {
+    "NAME": "espnow-codec-checks"
+  },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "../../../modules/codec/cbor",
+    "../../../modules/codec/cdr",
+    "../../../modules/codec/messagepack"
+  ],
+  "modules": {
+    "main": "./main",
+    "imu-sync": "../../imu-sync/shared/protocol",
+    "imu-sync/schema": "../../imu-sync/shared/schema",
+    "imu-sync/array": "../../imu-sync/shared/array",
+    "imu-sync/cbor-packet": "../../imu-sync/cbor/packet",
+    "imu-sync/cbor-v1": "../../imu-sync/cbor/protocol",
+    "imu-sync/cbor-v2": "../../imu-sync/cbor-numbers/protocol"
+  }
 }

@@ -5,38 +5,64 @@ const asModule = (source) =>
 const read = (path) => readTypeScript(new URL(path, import.meta.url));
 const cdrURL = asModule(await read("../../../modules/codec/cdr/cdr.ts"));
 export const { createCodec, createArrayCodec } = await import(cdrURL);
-// Wire encoding is native on ESP32. Use a compact stand-in for Node app tests.
+// Independent integer/text CBOR subset for app tests; native C runs in device checks.
 const mockCBOR = `
-export const encode = ([type, version, sequence, ax, ay, az, bx, by]) => {
-  if ([sequence, ax, ay, az, bx, by].some((field) => Object.is(field, -0)))
-    throw new Error("IMU fields must encode zero as a CBOR integer");
-  const buffer = new ArrayBuffer(14);
-  const view = new DataView(buffer);
-  view.setUint8(0, type === "imu" ? 0x88 : 0);
-  view.setUint8(1, version);
-  view.setUint16(2, sequence);
-  view.setInt16(4, ax);
-  view.setInt16(6, ay);
-  view.setInt16(8, az);
-  view.setUint16(10, bx);
-  view.setUint16(12, by);
-  return buffer;
-};
+export let encodeCalls = 0;
 export let decodeCalls = 0;
+export const encode = (values) => {
+  encodeCalls++;
+  const bytes = [0x80 + values.length];
+  for (const value of values) {
+    if (typeof value === "string") {
+      const text = new TextEncoder().encode(value);
+      bytes.push(0x60 + text.length, ...text);
+      continue;
+    }
+    if (!Number.isInteger(value) || Object.is(value, -0))
+      throw new Error("Expected a CBOR integer");
+    const major = value < 0 ? 0x20 : 0;
+    const n = value < 0 ? -1 - value : value;
+    if (n < 24) bytes.push(major + n);
+    else if (n < 256) bytes.push(major + 24, n);
+    else bytes.push(major + 25, n >> 8, n & 255);
+  }
+  return Uint8Array.from(bytes).buffer;
+};
+export const encodeNumbers = (values) => {
+  if (values.some((value) => typeof value !== "number"))
+    throw new Error("Expected numeric fields");
+  return encode(values);
+};
 export const decode = (buffer) => {
   decodeCalls++;
-  if (buffer.byteLength !== 14) throw new Error("Invalid fixture");
-  const view = new DataView(buffer);
-  return [
-    view.getUint8(0) === 0x88 ? "imu" : "",
-    view.getUint8(1),
-    view.getUint16(2),
-    view.getInt16(4),
-    view.getInt16(6),
-    view.getInt16(8),
-    view.getUint16(10),
-    view.getUint16(12),
-  ];
+  const bytes = new Uint8Array(buffer);
+  const count = bytes[0] - 0x80;
+  if (count < 0 || count >= 24) throw new Error("Invalid array");
+  let offset = 1;
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    if (offset >= bytes.length) throw new Error("Truncated CBOR");
+    const tag = bytes[offset++];
+    const major = tag >> 5;
+    const extra = tag & 31;
+    if (major === 3 && extra < 24) {
+      if (offset + extra > bytes.length) throw new Error("Truncated text");
+      result.push(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(offset, offset + extra)));
+      offset += extra;
+    } else if (major < 2 && extra <= 25) {
+      let n = extra;
+      if (extra === 24) {
+        if (offset >= bytes.length) throw new Error("Truncated integer");
+        n = bytes[offset++];
+      } else if (extra === 25) {
+        if (offset + 2 > bytes.length) throw new Error("Truncated integer");
+        n = bytes[offset++] * 256 + bytes[offset++];
+      }
+      result.push(major === 1 ? -1 - n : n);
+    } else throw new Error("Unsupported test value");
+  }
+  if (offset !== bytes.length) throw new Error("Trailing data");
+  return result;
 };
 `;
 // XS adds these UTF-8 helpers. Node supplies the equivalent conversions.
@@ -55,18 +81,35 @@ const moduleURLs = {
   json: asModule(await read("../../../modules/codec/json/json.ts")),
   messagepack: asModule(messagepack),
 };
-export const sharedProtocolURL = asModule(await read("../shared/protocol.ts"));
-const arrayURL = asModule(
-  (await read("../shared/array.ts")).replace(
-    'from "imu-sync"',
-    `from "${sharedProtocolURL}"`,
+export const schemaURL = asModule(await read("../shared/schema.ts"));
+export const sharedProtocolURL = asModule(
+  (await read("../shared/protocol.ts")).replaceAll(
+    'from "imu-sync/schema"',
+    `from "${schemaURL}"`,
   ),
+);
+const packetURL = asModule(
+  (await read("../cbor/packet.ts")).replaceAll(
+    'from "imu-sync/schema"',
+    `from "${schemaURL}"`,
+  ),
+);
+const arrayURL = asModule(
+  (await read("../shared/array.ts"))
+    .replaceAll('from "imu-sync/schema"', `from "${schemaURL}"`)
+    .replaceAll('from "imu-sync"', `from "${sharedProtocolURL}"`),
 );
 export const protocolURLs = {};
 const codecs = {};
+moduleURLs["cbor-numbers"] = cborURL;
 for (const [name, moduleURL] of Object.entries(moduleURLs)) {
   const source = (await read(`../${name}/protocol.ts`))
-    .replace(`from "${name}"`, `from "${moduleURL}"`)
+    .replace(
+      `from "${name === "cbor-numbers" ? "cbor" : name}"`,
+      `from "${moduleURL}"`,
+    )
+    .replaceAll('from "imu-sync/schema"', `from "${schemaURL}"`)
+    .replace('from "imu-sync/cbor-packet"', `from "${packetURL}"`)
     .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)
     .replace('from "imu-sync/array"', `from "${arrayURL}"`);
   protocolURLs[name] = asModule(source);
@@ -80,3 +123,5 @@ export const encode = (snapshot, codec) =>
   prepareSnapshot(snapshot, codec).data;
 export const decode = (buffer, codec = "cbor") => codecs[codec].decode(buffer);
 export const getDecodeCalls = () => cbor.decodeCalls;
+
+export const getEncodeCalls = () => cbor.encodeCalls;

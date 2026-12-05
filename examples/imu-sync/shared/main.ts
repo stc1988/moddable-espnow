@@ -2,7 +2,7 @@ import BounceModel from "bounce-model";
 import BounceView from "bounce-view";
 import ESPNow from "espnow";
 import type { Snapshot } from "imu-sync";
-import { prepareSnapshot } from "imu-sync";
+import { quantizeSnapshot, snapshotFromFields } from "imu-sync";
 import { decode, encode, name } from "imu-sync/protocol";
 import config from "mc/config";
 import Time from "time";
@@ -91,15 +91,12 @@ Timer.repeat(() => {
       z: sample.z / scale,
     };
     const ball = model.step(accelerometer, options.interval);
-    const { data, snapshot: quantized } = prepareSnapshot(
-      { sequence, accelerometer, ball },
-      encode,
-    );
-    snapshot = quantized;
+    const fields = quantizeSnapshot({ sequence, accelerometer, ball });
+    snapshot = snapshotFromFields(fields);
     sequence = (sequence + 1) & 65535;
     // Never queue stale motion or retransmit old snapshots.
     if (!radio.pending) {
-      radio.send(peerId, data).catch((error) => {
+      radio.send(peerId, encode(fields)).catch((error) => {
         failures++;
         trace(`IMU send: ${error}\n`);
       });

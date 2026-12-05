@@ -5,6 +5,7 @@ import {
   decode,
   encode,
   getDecodeCalls,
+  getEncodeCalls,
   protocolURLs,
   sharedProtocolURL,
 } from "./codec-fixture.mjs";
@@ -147,7 +148,11 @@ async function testSync(codec) {
     timers[1]();
     assert.deepEqual(views[1].snapshot, current);
     radios[0].pending = 1;
+    const encodeCalls = getEncodeCalls();
+    const previousSequence = views[0].snapshot.sequence;
     timers[0]();
+    assert.equal(getEncodeCalls(), encodeCalls, "busy sends must not encode");
+    assert.equal(views[0].snapshot.sequence, previousSequence + 1);
     assert.equal(radios[0].frames.length, 100);
     radios[0].pending = 0;
     timers[0]();

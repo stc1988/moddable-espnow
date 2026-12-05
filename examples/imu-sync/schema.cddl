@@ -1,0 +1,14 @@
+; Source of truth for the IMU wire schema (RFC 8610).
+imu = imu-v1 / imu-v2
+imu-v1 = [kind: "imu", version: 1, imu-fields]
+imu-v2 = [kind: 0, version: 2, imu-fields]
+imu-fields = (
+  sequence: uint16,
+  ax: int16,
+  ay: int16,
+  az: int16,
+  bx: uint16,
+  by: uint16,
+)
+uint16 = 0..65535
+int16 = -32768..32767

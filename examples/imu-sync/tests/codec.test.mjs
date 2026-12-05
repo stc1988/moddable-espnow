@@ -7,7 +7,83 @@ import {
   encode,
   getDecodeCalls,
   prepareSnapshot,
+  schemaURL,
 } from "./codec-fixture.mjs";
+
+const { readFields } = await import(schemaURL);
+
+test("schema rejects every field's overflow, noninteger, missing and nonnumeric values", () => {
+  const good = [65535, -32768, 0, 32767, 0, 65535];
+  assert.deepEqual(readFields(good), good);
+  assert.deepEqual(readFields(["imu", 1, ...good], 2), good);
+  assert.equal(readFields(good.slice(1)), undefined);
+  assert.equal(readFields([...good, 0]), undefined);
+  const ranges = [
+    [0, 65535],
+    [-32768, 32767],
+    [-32768, 32767],
+    [-32768, 32767],
+    [0, 65535],
+    [0, 65535],
+  ];
+  for (let i = 0; i < good.length; i++) {
+    for (const bad of [
+      ranges[i][0] - 1,
+      ranges[i][1] + 1,
+      0.5,
+      NaN,
+      Infinity,
+      "0",
+      undefined,
+      null,
+    ]) {
+      const fields = good.slice();
+      fields[i] = bad;
+      assert.equal(readFields(fields), undefined);
+    }
+    const sparse = good.slice();
+    delete sparse[i];
+    assert.equal(readFields(sparse), undefined);
+  }
+});
+
+test("CBOR v1 and v2 preserve golden bytes and both receivers accept both senders", () => {
+  const snapshot = {
+    sequence: 0,
+    accelerometer: { x: 0, y: -1 / 1024, z: 1 },
+    ball: { x: 0, y: 1 },
+  };
+  const legacy = encode(snapshot, "cbor");
+  const numeric = encode(snapshot, "cbor-numbers");
+  assert.equal(
+    Buffer.from(legacy).toString("hex"),
+    "8863696d75010000201904000019ffff",
+  );
+  assert.equal(
+    Buffer.from(numeric).toString("hex"),
+    "8800020000201904000019ffff",
+  );
+  assert.equal(legacy.byteLength - numeric.byteLength, 3);
+  for (const receiver of ["cbor", "cbor-numbers"]) {
+    for (const packet of [legacy, numeric]) {
+      assert.deepEqual(decode(packet, receiver), snapshot);
+      for (let end = 0; end < packet.byteLength; end++)
+        assert.equal(decode(packet.slice(0, end), receiver), undefined);
+      const trailing = new Uint8Array(packet.byteLength + 1);
+      trailing.set(new Uint8Array(packet));
+      assert.equal(decode(trailing.buffer, receiver), undefined);
+    }
+    for (const [kind, version] of [
+      [0, 1],
+      [0, 3],
+      [1, 2],
+    ]) {
+      const bad = numeric.slice(0);
+      new Uint8Array(bad).set([kind, version], 1);
+      assert.equal(decode(bad, receiver), undefined);
+    }
+  }
+});
 
 const state = {
   sequence: 65535,

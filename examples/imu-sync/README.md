@@ -7,6 +7,7 @@
 | 形式        | 送信アプリ                               | 受信アプリ                                   |
 | ----------- | ---------------------------------------- | -------------------------------------------- |
 | CBOR        | [cbor/sender](cbor/sender)               | [cbor/receiver](cbor/receiver)               |
+| CBOR数値配列（比較用） | [cbor-numbers/sender](cbor-numbers/sender) | [cbor-numbers/receiver](cbor-numbers/receiver) |
 | CDR         | [cdr/sender](cdr/sender)                 | [cdr/receiver](cdr/receiver)                 |
 | JSON        | [json/sender](json/sender)               | [json/receiver](json/receiver)               |
 | MessagePack | [messagepack/sender](messagepack/sender) | [messagepack/receiver](messagepack/receiver) |
@@ -34,13 +35,15 @@ CoreS3のBMI270は `device.sensor.IMU` がm/s²で返すため、そのまま利
 
 senderが物理演算を行い、加速度XYZ・連番・正規化したボール座標を送ります。sender自身も送信時と同じ量子化された値を描画します。receiverは受信した位置を表示するため、欠落による積分誤差が蓄積しません。無線・描画の遅延による短い時間差はあります。
 
-無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) が12〜24バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
+無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) v1が12〜24バイト、CBOR数値配列のv2が9〜21バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
 
-各形式のペイロード変換は、その形式のディレクトリにある `protocol.ts` が担当します。加速度と座標の量子化・復元は [shared/protocol.ts](shared/protocol.ts) にあります。
+各形式のペイロード変換は、その形式のディレクトリにある `protocol.ts` が担当します。このサンプルの通信構造の正本は [schema.cddl](schema.cddl) です。開発時に`cddlparser`で解析し、サンプル専用の生成処理で通信用の型・範囲検証・CDRのフィールド型・CBORサイズ上限・[仕様表](SCHEMA.md)を生成します。
+
+アプリの状態を表す`Snapshot`型と、加速度・座標を通信整数へ変換して元に戻す処理は通常の[shared/protocol.ts](shared/protocol.ts)で管理します。ここで単位・倍率・量子化・復元を定義し、CDDLに独自注釈は付けません。定義の更新と互換性の維持については[IMU同期サンプルのデータ定義](SCHEMA-WORKFLOW.md)、計測については[性能比較の手順](PERFORMANCE.md)を参照してください。
 
 ### CBOR ペイロード
 
-1パケットに長さ確定の CBOR 配列を1つ格納します。各整数は最短表現で符号化します。受信側は配列の長さ、識別子、バージョン、各整数の範囲、末尾に余分なデータがないことを確認します。
+1パケットに長さ確定の CBOR 配列を1つ格納します。各整数は最短表現で符号化します。受信側は配列の長さ、識別子、バージョン、各整数の範囲、末尾に余分なデータがないことを確認します。アプリ固有のサイズ制限を設けているため、任意のCBOR表現をすべて受け付けるわけではありません。
 
 ```text
 ["imu", 1, sequence, ax, ay, az, bx, by]
@@ -54,6 +57,14 @@ senderが物理演算を行い、加速度XYZ・連番・正規化したボー�
 | `bx`, `by`       | 0〜65535 の整数。65535 で割ると画面内の正規化座標                   |
 
 たとえば `["imu", 1, 0, 0, -1, 1024, 0, 65535]` は16進で `88 63 69 6d 75 01 00 00 20 19 04 00 00 19 ff ff` です。別言語の CBOR ライブラリでも、同じ配列を符号化すれば送受信できます。旧16バイト形式の端末とは互換性がないため、sender と receiver の両方を更新してください。
+
+数値配列の比較用アプリは識別子0・バージョン2の次の配列を`encodeNumbers()`で送ります。同じフィールド値のv1より3バイト小さく、文字列と中間トークン配列の生成を省きます。
+
+```text
+[0, 2, sequence, ax, ay, az, bx, by]
+```
+
+上の例をv2で表すと `88 00 02 00 00 20 19 04 00 00 19 ff ff` です。今回更新した両CBOR receiverはv1とv2を受け付けます。更新前のreceiverはv2を受け付けないので、先にreceiverを更新し、その後に送信形式を切り替えてください。`cbor/sender`は従来どおりv1を送ります。速度の比較に基づく採否は実パケットの比較計測後に決めます。
 
 ### CDR ペイロード
 
@@ -85,16 +96,16 @@ CBORと同じ配列を、JSONではUTF-8のJSONテキスト、MessagePackではM
 
 ### 同期と確認
 
-古いフレームの再送・アプリケーションACK・補間は行いません。送信中ならその時点の送信をスキップして、次回の最新状態を送ります。receiverは重複・逆順の連番を破棄し、2秒の無通信後はsenderの再起動による連番リセットも受け入れます。1秒以上受信がない場合は `waiting` と表示し、最後の位置を保持します。senderの `TX` は相手の受信確認を意味しません。
+古いフレームの再送・アプリケーションACK・補間は行いません。送信中ならその時点のencodeと送信をスキップして、次回の最新状態を送ります。その間も物理演算、連番、量子化した値の描画は進みます。receiverは重複・逆順の連番を破棄し、2秒の無通信後はsenderの再起動による連番リセットも受け入れます。1秒以上受信がない場合は `waiting` と表示し、最後の位置を保持します。senderの `TX` は相手の受信確認を意味しません。
 
-確認手順:
+確認手順
 
 1. receiverを起動し、`waiting`を確認する。
 2. senderを起動して傾け、双方のXYZ・ボール位置・連番が追従することを確認する。
 3. senderを停止し、receiverが最後の位置を保持して`waiting`になることを確認する。
 4. senderを再起動し、同期が復帰することを確認する。
 
-JavaScriptの検証:
+JavaScriptの検証
 
 ```sh
 PATH="$PWD/node_modules/.bin:$PATH" node --test examples/imu-sync/tests/*.test.mjs

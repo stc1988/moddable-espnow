@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-cbor-numbers-sender"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "sender"
+    }
+  }
+}

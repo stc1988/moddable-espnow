@@ -1,0 +1,8 @@
+{
+  "include": ["../shared", "../../../modules/codec/cbor"],
+  "modules": {
+    "imu-sync/protocol": "./protocol",
+    "imu-sync/array": "../shared/array",
+    "imu-sync/cbor-packet": "../cbor/packet"
+  }
+}

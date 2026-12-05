@@ -1,17 +1,34 @@
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("./apps", import.meta.url));
-const defaultCodecs = ["json", "cbor", "cbor-numbers", "cdr", "cdr-array", "messagepack"];
+const defaultCodecs = [
+  "json",
+  "cbor",
+  "cbor-numbers",
+  "cdr",
+  "cdr-array",
+  "messagepack",
+];
 const codecs = process.argv.length > 2 ? process.argv.slice(2) : defaultCodecs;
-if (codecs.some((codec) => !defaultCodecs.includes(codec)))
-  throw new Error("Choose one or more of json, cbor, cbor-numbers, cdr, cdr-array, messagepack");
+const protocolCodecs = ["imu-cbor", "imu-cbor-numbers"];
+if (
+  codecs.some((codec) => ![...defaultCodecs, ...protocolCodecs].includes(codec))
+)
+  throw new Error(
+    "Choose json, cbor, cbor-numbers, cdr, cdr-array, messagepack, imu-cbor or imu-cbor-numbers",
+  );
 
 const logs = fileURLToPath(new URL("../logs", import.meta.url));
 mkdirSync(logs, { recursive: true });
@@ -21,16 +38,24 @@ console.log(`Logs: ${output}`);
 
 const project = fileURLToPath(new URL("../../../", import.meta.url));
 function git(cwd, ...args) {
-  try { return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim(); }
-  catch { return null; }
+  try {
+    return execFileSync("git", ["-C", cwd, ...args], {
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    return null;
+  }
 }
 function hashes(directory) {
   const result = {};
   function walk(path, prefix = "") {
-    for (const entry of readdirSync(path, {withFileTypes:true})) {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
       const relative = prefix + entry.name;
-      if (entry.isDirectory()) walk(join(path, entry.name), relative + "/");
-      else if (!entry.name.startsWith(".")) result[relative] = createHash("sha256").update(readFileSync(join(path, entry.name))).digest("hex");
+      if (entry.isDirectory()) walk(join(path, entry.name), `${relative}/`);
+      else if (!entry.name.startsWith("."))
+        result[relative] = createHash("sha256")
+          .update(readFileSync(join(path, entry.name)))
+          .digest("hex");
     }
   }
   walk(directory);
@@ -39,18 +64,59 @@ function hashes(directory) {
 const metadata = {
   protocol_version: 1,
   captured_at: new Date().toISOString(),
-  target: "esp32/m5stack_cores3", build: "debug -dl", node: process.version,
-  sdk_commit: process.env.MODDABLE ? git(process.env.MODDABLE, "rev-parse", "HEAD") : null,
-  sdk: process.env.MODDABLE ? git(process.env.MODDABLE, "describe", "--always", "--dirty") : null,
-  esp_idf: process.env.IDF_PATH ? git(process.env.IDF_PATH, "describe", "--always", "--dirty") : null,
+  target: "esp32/m5stack_cores3",
+  build: "debug -dl",
+  node: process.version,
+  sdk_commit: process.env.MODDABLE
+    ? git(process.env.MODDABLE, "rev-parse", "HEAD")
+    : null,
+  sdk: process.env.MODDABLE
+    ? git(process.env.MODDABLE, "describe", "--always", "--dirty")
+    : null,
+  esp_idf: process.env.IDF_PATH
+    ? git(process.env.IDF_PATH, "describe", "--always", "--dirty")
+    : null,
   repo_commit: git(project, "rev-parse", "HEAD"),
   repo_status: git(project, "status", "--short"),
   source_hashes: hashes(join(project, "modules/codec")),
-  harness_hashes: { "main.js": createHash("sha256").update(readFileSync(new URL("./main.js", import.meta.url))).digest("hex"), ...hashes(root) },
+  harness_hashes: {
+    "main.js": createHash("sha256")
+      .update(readFileSync(new URL("./main.js", import.meta.url)))
+      .digest("hex"),
+    ...hashes(root),
+  },
   codecs,
+  ...(codecs.some((codec) => protocolCodecs.includes(codec))
+    ? {
+        measurement_scope:
+          "IMU full payload: encode Fields including header; decode including validation and Snapshot reconstruction; no radio or display",
+        protocol_hashes: Object.fromEntries(
+          [
+            "schema.cddl",
+            "generate.mjs",
+            "schema-model.mjs",
+            "shared/schema.ts",
+            "shared/protocol.ts",
+            "shared/array.ts",
+            "cbor/packet.ts",
+            "cbor/protocol.ts",
+            "cbor-numbers/protocol.ts",
+            "bench/main.js",
+            "bench/manifest.json",
+          ].map((path) => [
+            path,
+            createHash("sha256")
+              .update(readFileSync(join(project, "examples/imu-sync", path)))
+              .digest("hex"),
+          ]),
+        ),
+      }
+    : {}),
 };
-writeFileSync(join(output, "run-metadata.json"), JSON.stringify(metadata, null, 2) + "\n");
-
+writeFileSync(
+  join(output, "run-metadata.json"),
+  `${JSON.stringify(metadata, null, 2)}\n`,
+);
 
 function collect(codec) {
   return new Promise((resolve, reject) => {
@@ -97,7 +163,7 @@ function collect(codec) {
     createInterface({ input: child.stdout }).on("line", (line) => {
       record("stdout", line);
       if (failure || done) return;
-      if (!poll && (line.includes('Connected to') && line.includes('main'))) {
+      if (!poll && line.includes("Connected to") && line.includes("main")) {
         clearTimeout(deadline);
         deadline = setTimeout(() => stop("Benchmark did not finish"), 210000);
         send("set output json");
@@ -113,7 +179,8 @@ function collect(codec) {
         clearTimeout(deadline);
         deadline = setTimeout(() => stop(failure), 5000);
       }
-      if (line.includes("phase=") || line.includes("BENCH ")) console.log(line.trim());
+      if (line.includes("phase=") || line.includes("BENCH "))
+        console.log(line.trim());
       if (line.includes("phase=done start")) {
         done = true;
         clearInterval(poll);
@@ -122,9 +189,10 @@ function collect(codec) {
         deadline = setTimeout(() => stop("Debugger did not exit"), 5000);
       }
     });
-    createInterface({ input: child.stderr }).on("line", (line) =>
-      (record("stderr", line), expectedQuitError ||= done && line.includes("Error opening network: -1")),
-    );
+    createInterface({ input: child.stderr }).on("line", (line) => {
+      record("stderr", line);
+      expectedQuitError ||= done && line.includes("Error opening network: -1");
+    });
     child.stdin.on("error", (error) => record("stdin-error", error.message));
     child.on("error", (error) => {
       failure = error.message;
@@ -137,7 +205,13 @@ function collect(codec) {
         "exit",
         `code=${code} signal=${signal} done=${done} snapshots=${sawSnapshot}`,
       );
-      if ((code === 0 || (code === 2 && expectedQuitError)) && done && sawSnapshot && !failure) resolve();
+      if (
+        (code === 0 || (code === 2 && expectedQuitError)) &&
+        done &&
+        sawSnapshot &&
+        !failure
+      )
+        resolve();
       else
         reject(
           new Error(

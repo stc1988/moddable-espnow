@@ -8,7 +8,8 @@
     "main": "./main",
     "imu-sync": "./protocol",
     "bounce-view": "./view",
-    "bounce-model": "./model"
+    "bounce-model": "./model",
+    "imu-sync/schema": "./schema"
   },
   "resources": {
     "*": "./ball",
