@@ -10,41 +10,152 @@ ESP-NOWはペイロードをバイト列で送受信します。どの形式で�
 | [CBOR](#cbor) | `modules/codec/cbor`   | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
 | [CDR](#cdr)   | `modules/codec/cdr`    | 名前付き数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
 
-送信例の `radio` は初期化済みの `ESPNow` インスタンスです。受信側では各例の `onReceive` 関数を `new ESPNow({ channel: 1, onReceive })` で登録します。初期化の例はルートREADMEの [Minimal Usage](../../README.md#minimal-usage) を参照してください。
+## ESPNow・codec・protocolの責務
 
-2台で試す場合は同じチャネルを設定します。送信が1回だけの場合は受信側を先に起動します。
+| 層               | 責務                                                         | このリポジトリでの例        |
+| ---------------- | ------------------------------------------------------------ | --------------------------- |
+| ESPNow           | バイト列の送受信、送信キュー、通信エラーの処理               | `espnow`                    |
+| codec            | 値とバイト列の相互変換、形式としての妥当性の検証             | `json`、`cbor`、`cdr`       |
+| アプリのprotocol | メッセージの構造、種類、バージョン、値の制約、必要な単位変換 | IMUサンプルの `protocol.ts` |
+
+`ESPNow` にはエンコード済みのバイト列を渡します。受信時はアプリのprotocolがcodecでデコードし、アプリが扱えるメッセージかを検証します。デコードの成功だけでは、期待するメッセージだとは判断できません。
+
+CDRのスキーマはフィールドの配置と数値型を定めます。どのバージョンを受け付けるか、数値がアプリの条件を満たすかはprotocolで検証します。JSONやCBORでは、デコードした値の構造もprotocolで検証します。
+
+ここでいうprotocolはアプリ側の役割で、共通の基底クラスやライブラリAPIを要求するものではありません。小さなアプリでは関数として定義し、処理が増えたら `protocol.ts` などにまとめます。
+
+## 共通の送受信例
+
+アプリの `main.ts` はprotocolを呼び出し、protocolがcodecを呼び出します。次の3ファイルを同じディレクトリに置く例では、JSONを使います。
+
+| ファイル      | 組み合わせ方                                              |
+| ------------- | --------------------------------------------------------- |
+| `codec.ts`    | 利用するコーデックを選ぶ                                  |
+| `protocol.ts` | `codec.ts` をimportし、アプリのメッセージを変換・検証する |
+| `main.ts`     | `protocol.ts` とESPNowをimportし、メッセージを送受信する  |
+
+送信は `main → protocol.encode → codec.encode → radio.send`、受信は `onReceive → protocol.decode → codec.decode → メッセージの検証 → アプリの処理` の順です。
+
+### codec.ts：形式の選択
+
+```ts
+export { encode, decode } from "json";
+```
+
+CBORやCDRを選ぶ場合は、後述の各節にある内容にこのファイルを置き換え、対応するmanifestを追加します。この例の `main.ts` と `protocol.ts` は共通で使えます。送受信で同じ形式とメッセージ定義を共有してください。
+
+### protocol.ts：メッセージの変換と検証
+
+この例では `version` を1、`sequence` をuint16の範囲、`value` をint16の範囲に限定します。これらはこのサンプルのメッセージ定義です。
+
+```ts
+import * as codec from "sample-codec";
+
+type SampleMessage = {
+  version: 1;
+  sequence: number;
+  value: number;
+};
+
+function isMessage(message: unknown): message is SampleMessage {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "version" in message &&
+    message.version === 1 &&
+    "sequence" in message &&
+    typeof message.sequence === "number" &&
+    Number.isInteger(message.sequence) &&
+    message.sequence >= 0 &&
+    message.sequence <= 65535 &&
+    "value" in message &&
+    typeof message.value === "number" &&
+    Number.isInteger(message.value) &&
+    message.value >= -32768 &&
+    message.value <= 32767
+  );
+}
+
+export const protocol = {
+  encode(message: SampleMessage): ArrayBuffer {
+    if (!isMessage(message)) throw new TypeError("Invalid sample message");
+    return codec.encode(message);
+  },
+  decode(data: ArrayBuffer): SampleMessage | undefined {
+    let message: unknown;
+    try {
+      message = codec.decode(data);
+    } catch {
+      return undefined;
+    }
+    return isMessage(message) ? message : undefined;
+  },
+};
+```
+
+不正な受信データを無視する方針は、このprotocolで決めています。診断が必要なアプリでは、形式の不正や未対応のバージョンを区別して記録することもできます。`isMessage` は `unknown` の値の構造と値の範囲を検証し、型を `SampleMessage` に絞り込みます。`version: 1` のような型の指定だけでは、受信データの実行時の検証はできません。
+
+### main.ts：アプリからの利用
+
+アプリは受信したメッセージを扱い、送信するメッセージをprotocolに渡します。codecの呼び出しと受信データの検証は `protocol.ts` にまとめています。
+
+```ts
+import ESPNow from "espnow";
+import { protocol } from "sample-protocol";
+
+const radio = new ESPNow({
+  channel: 1,
+  onReceive({ data, peerId }) {
+    const message = protocol.decode(data);
+    if (message === undefined) return;
+    trace(`${peerId}: #${message.sequence} value=${message.value}\n`);
+  },
+});
+
+async function sendSample(): Promise<void> {
+  try {
+    const data = protocol.encode({ version: 1, sequence: 42, value: -5 });
+    await radio.send(undefined, data);
+  } catch (error) {
+    trace(`${error instanceof Error ? error.message : String(error)}\n`);
+  }
+}
+
+void sendSample();
+```
+
+この例は起動時に1回ブロードキャストします。2台とも同じチャネルに設定し、受信を確認する側を先に起動してください。利用を終えるときはアプリから `radio.close()` を呼びます。
+
+### manifestへの登録
+
+アプリのmanifestで、このリポジトリのルートmanifestをincludeし、3ファイルを次のモジュール名で登録します。既存のアプリでは `include` と `modules` の内容を既存の設定に追加してください。
+
+```json
+{
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "./path/to/moddable-espnow"
+  ],
+  "modules": {
+    "main": "./main",
+    "sample-codec": "./codec",
+    "sample-protocol": "./protocol"
+  }
+}
+```
+
+`sample-codec` と `sample-protocol` はこのアプリで付けたモジュール名です。小さなアプリでは `protocol.ts` から直接 `json` や `cbor` をimportしても構いません。ここでは形式を選ぶ場所が分かるように `codec.ts` を分けています。
+
+実際のprotocolの例は [IMU同期サンプル](../../examples/imu-sync/shared/protocol.ts) を参照してください。CBORとCDRそれぞれの表現への変換、受信メッセージの検証、加速度や座標の量子化・復元をアプリ側にまとめています。通信の手順は [サンプルのREADME](../../examples/imu-sync/README.md) にあります。
 
 ## JSON
 
 組み込みの `JSON.stringify()` と `JSON.parse()` でJavaScriptの値とJSON文字列を相互に変換します。JSON文字列とUTF-8のバイト列の変換には、Moddableの `ArrayBuffer.fromString()` と `String.fromArrayBuffer()` を使います。外部コンポーネントなしで利用できます。
 
-次の例は `espnow` と `json` が含まれるリポジトリルートの `manifest.json` を使います。送信側と受信側の両方で `import * as codec from "json"` を追加します。
+`espnow` と `json` が含まれるリポジトリルートの `manifest.json` を使います。共通の送受信例の `codec.ts` を次の内容にします。
 
-### 送信
-
-```js
-const payload = codec.encode({ version: 1, sequence: 42, value: -5 });
-radio.send(undefined, payload).catch((error) => trace(`${error.message}\n`));
-```
-
-### 受信
-
-```js
-function onReceive({ data, peerId }) {
-  let message;
-  try {
-    message = codec.decode(data);
-  } catch {
-    return;
-  }
-  if (
-    message?.version !== 1 ||
-    !Number.isInteger(message.sequence) ||
-    !Number.isFinite(message.value)
-  )
-    return;
-  trace(`${peerId}: #${message.sequence} value=${message.value}\n`);
-}
+```ts
+export { encode, decode } from "json";
 ```
 
 `encode()` はトップレベルの `undefined` など、JSON文字列に変換できない値を受け取ると例外を投げます。`decode()` は `ArrayBuffer` を受け取り、内容が不正なJSONなら例外を投げます。TypeScriptでの戻り値の型は `unknown` です。
@@ -63,33 +174,10 @@ ESP32向けのCBORコーデックです。ビルド時に ESP Component Registry
 }
 ```
 
-送信側と受信側の両方で `import * as codec from "cbor"` を追加します。
+共通の送受信例の `codec.ts` を次の内容にします。
 
-### 送信
-
-```js
-const payload = codec.encode({ version: 1, sequence: 42, value: -5 });
-radio.send(undefined, payload).catch((error) => trace(`${error.message}\n`));
-```
-
-### 受信
-
-```js
-function onReceive({ data, peerId }) {
-  let message;
-  try {
-    message = codec.decode(data);
-  } catch {
-    return;
-  }
-  if (
-    message?.version !== 1 ||
-    !Number.isInteger(message.sequence) ||
-    !Number.isFinite(message.value)
-  )
-    return;
-  trace(`${peerId}: #${message.sequence} value=${message.value}\n`);
-}
+```ts
+export { encode, decode } from "cbor";
 ```
 
 - `encode(value)` は `ArrayBuffer` を返します。真偽値、数値、文字列、`null`、`undefined`、配列、文字列キーを持つプレーンオブジェクト、バイトバッファを受け付けます。型付き配列や `DataView` は、ビューが参照する範囲のバイトだけをエンコードします。
@@ -101,7 +189,7 @@ function onReceive({ data, peerId }) {
 
 Moddable XS向けの固定長スカラー構造体用のCDRコーデックです。外部コンポーネントなしで利用できます。送信は4バイトのカプセル化ヘッダー付きの CDR_LE（XCDR1 PLAIN_CDR）で、受信は CDR_LE と CDR_BE に対応します。[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
 
-アプリのmanifestの `include` に `modules/codec/cdr` を追加し、送受信で同じスキーマを使って `codec` を作ります。
+アプリのmanifestの `include` に `modules/codec/cdr` を追加します。共通の送受信例の `codec.ts` を次の内容にし、送受信で同じスキーマを共有します。
 
 ```ts
 import { createCodec } from "cdr";
@@ -111,31 +199,11 @@ const codec = createCodec([
   ["sequence", "uint16"],
   ["value", "int16"],
 ]);
+
+export const { encode, decode } = codec;
 ```
 
-### 送信
-
-```ts
-const payload = codec.encode({ version: 1, sequence: 42, value: -5 });
-radio.send(undefined, payload).catch((error) => trace(`${error.message}\n`));
-```
-
-### 受信
-
-```ts
-import type { ReceiveEvent } from "espnow";
-
-function onReceive({ data, peerId }: ReceiveEvent) {
-  let message;
-  try {
-    message = codec.decode(data);
-  } catch {
-    return;
-  }
-  if (message.version !== 1) return;
-  trace(`${peerId}: #${message.sequence} value=${message.value}\n`);
-}
-```
+`protocol.ts` はこの `encode` と `decode` を利用します。
 
 スキーマの並び順でバイト配置が決まり、フィールド名から入出力のオブジェクト型を推論します。対応するCDR型は `uint8`、`int16`、`uint16`、`int32`、`uint32`、`float32`、`float64` です。整数型の範囲と整数性はエンコード時に検証します。
 
