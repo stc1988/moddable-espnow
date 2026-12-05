@@ -17,6 +17,8 @@
     "strictNullChecks": false,
     "paths": {
       "cbor": ["./modules/codec/cbor/cbor.ts"],
+      "cdr": ["./modules/codec/cdr/cdr.ts"],
+      "imu-sync": ["./examples/imu-sync/shared/protocol.ts"],
       "espnow": ["./modules/espnow.ts"],
       "espnow/core": ["./modules/core/core.ts"],
       "espnow/reliable": ["./modules/reliable/reliable.ts"],

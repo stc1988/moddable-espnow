@@ -140,9 +140,11 @@ Payloads may be `ArrayBuffer`, `SharedArrayBuffer`, `Uint8Array`, `Int8Array`, o
 
 See the [module API guide](docs/README.md) for options, recovery behavior, and reliable command examples, and the [design and operation guide](docs/BEST_PRACTICES.md) for implementation constraints and application design.
 
-## CBOR payloads
+## Payload codecs
 
 Include the optional [CBOR module](modules/codec/cbor/README.md) to encode and decode application payloads with TinyCBOR on ESP32.
+
+Include the optional [CDR module](modules/codec/cdr/README.md) for fixed-layout numeric payloads using encapsulated XCDR1.
 
 ## Examples
 
@@ -153,7 +155,7 @@ Include the optional [CBOR module](modules/codec/cbor/README.md) to encode and d
 | [imu-sync](examples/imu-sync/README.md)                                                           | Synchronize accelerometer readings and ball position between two displays |
 | [idf-peer](examples/idf-peer/README.md)                                                           | ESP-IDF-format peer discovery and encrypted unicast using the core API    |
 
-The IMU example uses two ESP32 devices with 320×240 displays, with an IMU on the sender. The devices exchange IMU snapshots over CBOR. From the repository root, build and flash each device separately:
+The IMU example uses two ESP32 devices with 320×240 displays, with an IMU on the sender. The devices exchange IMU snapshots over CDR by default. Set `config.imuSync.codec` to `"cbor"` in both manifests to use CBOR. From the repository root, build and flash each device separately:
 
 ```sh
 (cd examples/imu-sync/sender && mcconfig -dl -m -p esp32/m5stack_cores3)

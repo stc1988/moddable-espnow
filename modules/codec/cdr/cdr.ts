@@ -1,0 +1,124 @@
+const HEADER_SIZE = 4;
+
+// Static references keep these native methods in XS builds with dead stripping.
+const dataView = DataView.prototype;
+const scalars = {
+  uint8: {
+    size: 1,
+    get: dataView.getUint8,
+    set: dataView.setUint8,
+    range: [0, 255],
+  },
+  int16: {
+    size: 2,
+    get: dataView.getInt16,
+    set: dataView.setInt16,
+    range: [-32768, 32767],
+  },
+  uint16: {
+    size: 2,
+    get: dataView.getUint16,
+    set: dataView.setUint16,
+    range: [0, 65535],
+  },
+  int32: {
+    size: 4,
+    get: dataView.getInt32,
+    set: dataView.setInt32,
+    range: [-2147483648, 2147483647],
+  },
+  uint32: {
+    size: 4,
+    get: dataView.getUint32,
+    set: dataView.setUint32,
+    range: [0, 4294967295],
+  },
+  float32: {
+    size: 4,
+    get: dataView.getFloat32,
+    set: dataView.setFloat32,
+    range: null,
+  },
+  float64: {
+    size: 8,
+    get: dataView.getFloat64,
+    set: dataView.setFloat64,
+    range: null,
+  },
+} as const;
+
+export type Scalar = keyof typeof scalars;
+
+export function createCodec<const Name extends string>(
+  schema: readonly (readonly [Name, Scalar])[],
+) {
+  let bodySize = 0;
+  const names = new Set<Name>();
+  const fields = schema.map(([name, type]) => {
+    if (names.has(name)) throw new TypeError(`Duplicate CDR field: ${name}`);
+    names.add(name);
+    if (!Object.hasOwn(scalars, type))
+      throw new TypeError(`Unsupported CDR scalar: ${type}`);
+    const scalar = scalars[type];
+    // CDR aligns each field relative to the start of the body.
+    bodySize = Math.ceil(bodySize / scalar.size) * scalar.size;
+    const offset = HEADER_SIZE + bodySize;
+    bodySize += scalar.size;
+    return { ...scalar, name, offset };
+  });
+  const byteLength = HEADER_SIZE + bodySize;
+  const alignmentPadding = (4 - (byteLength % 4)) % 4;
+
+  return {
+    byteLength,
+    encode(values: Readonly<Record<Name, number>>): ArrayBuffer {
+      const buffer = new ArrayBuffer(byteLength);
+      const view = new DataView(buffer);
+      view.setUint16(0, 0x0001); // CDR_LE, identifier is always big-endian.
+      view.setUint16(2, alignmentPadding); // Advertise alignment for a transport that adds padding.
+      for (const { name, offset, set, range } of fields) {
+        if (!Object.hasOwn(values, name))
+          throw new TypeError(`Missing CDR field: ${name}`);
+        const value = values[name];
+        if (typeof value !== "number")
+          throw new TypeError(`Expected a number for CDR field ${name}`);
+        if (
+          range &&
+          (!Number.isInteger(value) || value < range[0] || value > range[1])
+        )
+          throw new RangeError(`Value outside range for CDR field ${name}`);
+        set.call(view, offset, value, true);
+      }
+      return buffer;
+    },
+    decode(buffer: ArrayBuffer): Record<Name, number> {
+      if (!(buffer instanceof ArrayBuffer))
+        throw new TypeError("Expected a CDR ArrayBuffer");
+      if (buffer.byteLength < HEADER_SIZE)
+        throw new RangeError("Truncated CDR header");
+      const view = new DataView(buffer);
+      const identifier = view.getUint16(0);
+      if (identifier !== 0x0000 && identifier !== 0x0001)
+        throw new SyntaxError("Unsupported CDR representation");
+      const padding = view.getUint16(2);
+      if (padding !== 0 && padding !== alignmentPadding)
+        throw new SyntaxError("Invalid CDR encapsulation options");
+      if (
+        buffer.byteLength !== byteLength &&
+        buffer.byteLength !== byteLength + padding
+      )
+        throw new RangeError("CDR byte length does not match schema");
+      const values = {} as Record<Name, number>;
+      const littleEndian = identifier === 0x0001;
+      for (const { name, get, offset } of fields) {
+        Object.defineProperty(values, name, {
+          value: get.call(view, offset, littleEndian),
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      }
+      return values;
+    },
+  };
+}

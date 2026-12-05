@@ -6,7 +6,8 @@
     "$(MODDABLE)/examples/manifest_base.json",
     "$(MODDABLE)/examples/manifest_commodetto.json",
     "../../../modules",
-    "../../../modules/codec/cbor"
+    "../../../modules/codec/cbor",
+    "../../../modules/codec/cdr"
   ],
   "modules": {
     "main": "../shared/main",
@@ -21,6 +22,7 @@
   "config": {
     "imuSync": {
       "role": "receiver",
+      "codec": "cdr",
       "channel": 1,
       "interval": 33,
       "accelerationScale": 9.80665

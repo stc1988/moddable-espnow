@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode, prepareSnapshot } from "./codec-fixture.mjs";
+import {
+  createCodec,
+  decode,
+  encode,
+  prepareSnapshot,
+} from "./codec-fixture.mjs";
 
 const state = {
   sequence: 65535,
@@ -64,4 +69,80 @@ test("invalid local state is rejected before being silently coerced", () => {
     );
     assert.throws(() => encode({ ...state, ball: { x, y: 0 } }), RangeError);
   }
+});
+
+test("CDR uses the same quantization and the encapsulated IMU wire layout", () => {
+  const state = {
+    sequence: 0x1234,
+    accelerometer: { x: 0, y: -1 / 1024, z: 1 },
+    ball: { x: 0, y: 1 },
+  };
+  const { data, snapshot } = prepareSnapshot(state, "cdr");
+  assert.equal(
+    Buffer.from(data).toString("hex"),
+    "00010002490134120000ffff00040000ffff",
+  );
+  assert.equal(data.byteLength, 18);
+  assert.deepEqual(decode(data, "cdr"), snapshot);
+  assert.deepEqual(snapshot, prepareSnapshot(state).snapshot);
+  const bigEndian = Uint8Array.from(
+    Buffer.from("00000000490112340000ffff04000000ffff", "hex"),
+  ).buffer;
+  assert.deepEqual(decode(bigEndian, "cdr"), snapshot);
+  const padded = new Uint8Array(data.byteLength + 2);
+  padded.set(new Uint8Array(data));
+  assert.deepEqual(decode(padded.buffer, "cdr"), snapshot);
+  assert.equal(decode(data), undefined);
+  assert.equal(decode(encode(state), "cdr"), undefined);
+});
+
+test("CDR rejects malformed IMU frames without exposing decoder errors", () => {
+  const data = encode(state, "cdr");
+  for (const [offset, value] of [
+    [1, 7],
+    [3, 1],
+    [4, 0],
+    [5, 2],
+  ]) {
+    const bad = data.slice(0);
+    new Uint8Array(bad)[offset] = value;
+    assert.equal(decode(bad, "cdr"), undefined);
+  }
+  assert.equal(decode(data.slice(0, -1), "cdr"), undefined);
+  assert.equal(decode(new ArrayBuffer(data.byteLength + 1), "cdr"), undefined);
+});
+
+test("CDR scalar alignment is relative to the end of the encapsulation header", () => {
+  const codec = createCodec([
+    ["kind", "uint8"],
+    ["reading", "float64"],
+    ["offset", "int16"],
+  ]);
+  const values = { offset: -2, kind: 0xab, reading: 1 };
+  const data = codec.encode(values);
+  assert.equal(
+    Buffer.from(data).toString("hex"),
+    "00010002ab00000000000000000000000000f03ffeff",
+  );
+  assert.deepEqual(codec.decode(data), values);
+  const padded = new Uint8Array(data.byteLength + 2);
+  padded.set(new Uint8Array(data));
+  assert.deepEqual(codec.decode(padded.buffer), values);
+  assert.throws(() => codec.encode({ ...values, kind: 256 }), RangeError);
+  assert.throws(() => codec.encode({ ...values, offset: 2.5 }), RangeError);
+  assert.throws(() => codec.encode({ kind: 1, reading: 1 }), TypeError);
+});
+
+test("CDR schemas reject duplicate field names and preserve own properties", () => {
+  assert.throws(
+    () =>
+      createCodec([
+        ["value", "uint8"],
+        ["value", "uint16"],
+      ]),
+    TypeError,
+  );
+  const codec = createCodec([["__proto__", "uint8"]]);
+  const value = { ["__proto__"]: 5 };
+  assert.deepEqual(codec.decode(codec.encode(value)), value);
 });

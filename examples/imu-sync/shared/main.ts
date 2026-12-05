@@ -1,18 +1,22 @@
 import BounceModel from "bounce-model";
 import BounceView from "bounce-view";
 import ESPNow from "espnow";
-import type { Snapshot } from "imu-sync";
+import type { Codec, Snapshot } from "imu-sync";
 import { decode, prepareSnapshot } from "imu-sync";
 import config from "mc/config";
 import Timer from "timer";
 
 const options = config.imuSync as {
   role: "sender" | "receiver";
+  codec?: Codec;
   channel: number;
   interval: number;
   accelerationScale: number;
   peerId?: string;
 };
+const codec = options.codec ?? "cdr";
+if (codec !== "cbor" && codec !== "cdr")
+  throw new Error(`Unsupported IMU codec: ${codec}`);
 const sender = options.role === "sender";
 const view = new BounceView(options.role);
 const model = new BounceModel(view.width, view.height);
@@ -50,7 +54,7 @@ const radio = new ESPNow({
   queueLimit: 1,
   onReceive({ peerId: from, data }) {
     if (sender || (peerId && from !== peerId)) return;
-    const next = decode(data);
+    const next = decode(data, codec);
     if (!next) return;
     const now = Date.now();
     // Bind to the first valid sender. Permit a new sender after signal loss.
@@ -68,7 +72,9 @@ const radio = new ESPNow({
 });
 if (sender && peerId) radio.addPeer(peerId);
 view.mac = radio.id;
-trace(`IMU ${options.role}: ${radio.id}, channel ${options.channel}\n`);
+trace(
+  `IMU ${options.role}: ${radio.id}, channel ${options.channel}, ${codec}\n`,
+);
 view.show(snapshot, sender ? "starting" : "waiting");
 
 Timer.repeat(() => {
@@ -82,11 +88,10 @@ Timer.repeat(() => {
       z: sample.z / scale,
     };
     const ball = model.step(accelerometer, options.interval);
-    const { data, snapshot: quantized } = prepareSnapshot({
-      sequence,
-      accelerometer,
-      ball,
-    });
+    const { data, snapshot: quantized } = prepareSnapshot(
+      { sequence, accelerometer, ball },
+      codec,
+    );
     snapshot = quantized;
     sequence = (sequence + 1) & 65535;
     // Never queue stale motion or retransmit old snapshots.

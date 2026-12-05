@@ -260,4 +260,4 @@ M5Stack CoreS3など、320×240以上の画面を持つESP32端末を2台用意�
 
 リポジトリのルートから `node --test tests/*.test.mjs` で、TypeScriptをコンパイルし、偽のネイティブ・Wi-Fi・Piu環境で検証します。`tsc` とホストのCコンパイラー（`cc`、AddressSanitizer/UndefinedBehaviorSanitizer対応）がPATHに必要です。送信完了・ACKの紛失、重複、待機中の値の置き換え、復旧、ネイティブの受信上限と破棄数、close時の寿命も検証します。ネイティブテストは実装のCコールバック部分をホスト用スタブと組み合わせて実行します。無線や実際の描画を検証するものではありません。
 
-IMUボール同期の使い方は [examplesのREADME](../examples/imu-sync/README.md) を参照してください。IMU同期のメッセージ形式は [protocol.js](../examples/imu-sync/shared/protocol.js) で定義しています。
+IMUボール同期の使い方は [examplesのREADME](../examples/imu-sync/README.md) を参照してください。IMU同期のメッセージ形式は [protocol.ts](../examples/imu-sync/shared/protocol.ts) で定義しています。

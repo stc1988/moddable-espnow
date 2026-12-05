@@ -20,7 +20,11 @@ test("bounce stays inside the display after long tilts and reversals", () => {
   }
 });
 
-test("sender and receiver converge after loss, skip busy sends, reject foreign/old frames and recover after reboot", async () => {
+for (const codec of ["cbor", "cdr"])
+  test(`${codec}: sender and receiver converge after loss, skip busy sends, reject foreign/old frames and recover after reboot`, () =>
+    testSync(codec));
+
+async function testSync(codec) {
   const timers = [];
   const radios = [];
   const views = [];
@@ -76,7 +80,7 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
       .replace('from "imu-sync"', `from "${codecURL}"`)
       .replace(
         'import config from "mc/config";',
-        `const config = { imuSync: { role: "${role}", channel: 1, interval: 33, accelerationScale: 9.80665 } };`,
+        `const config = { imuSync: { role: "${role}", codec: "${codec}", channel: 1, interval: 33, accelerationScale: 9.80665 } };`,
       )
       .replace(
         'import Timer from "timer";',
@@ -106,8 +110,8 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
       timers[1]();
     }
     assert.equal(samples, 100);
-    assert.equal(decode(radios[0].frames[0]).sequence, 0);
-    assert.equal(decode(radios[0].frames[99]).sequence, 99);
+    assert.equal(decode(radios[0].frames[0], codec).sequence, 0);
+    assert.equal(decode(radios[0].frames[99], codec).sequence, 99);
     assert.deepEqual(views[1].snapshot, views[0].snapshot);
     assert.deepEqual(views[1].snapshot.accelerometer, {
       x: 0.5,
@@ -118,7 +122,7 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
     deliver(radios[0].frames[0]);
     deliver(radios[0].frames.at(-1));
     deliver(
-      encode({ ...current, sequence: 100, ball: { x: 0, y: 0 } }),
+      encode({ ...current, sequence: 100, ball: { x: 0, y: 0 } }, codec),
       "foreign",
     );
     deliver(new ArrayBuffer(3));
@@ -140,11 +144,11 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
     assert.equal(views[1].snapshot.sequence, 0);
     assert.equal(views[1].status, "RX");
     now += 2100;
-    deliver(encode({ ...current, sequence: 65535 }));
-    deliver(encode({ ...current, sequence: 0 }));
+    deliver(encode({ ...current, sequence: 65535 }, codec));
+    deliver(encode({ ...current, sequence: 0 }, codec));
     timers[1]();
     assert.equal(views[1].snapshot.sequence, 0); // uint16 wraparound
-    assert.equal(decode(radios[0].frames[0]).sequence, 0);
+    assert.equal(decode(radios[0].frames[0], codec).sequence, 0);
   } finally {
     Date.now = originalNow;
     for (const key of [
@@ -156,4 +160,4 @@ test("sender and receiver converge after loss, skip busy sends, reject foreign/o
     ])
       delete globalThis[key];
   }
-});
+}
