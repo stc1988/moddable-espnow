@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-messagepack-receiver"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "receiver"
+    }
+  }
+}

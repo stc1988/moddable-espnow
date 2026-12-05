@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-json-sender"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "sender"
+    }
+  }
+}

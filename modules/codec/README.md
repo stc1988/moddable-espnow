@@ -2,21 +2,22 @@
 
 ESP-NOWはペイロードをバイト列で送受信します。どの形式でも `codec.encode(message)` でメッセージを送信用の `ArrayBuffer` に変換し、`codec.decode(data)` で受信したバイト列からメッセージを復元できます。
 
-標準manifestにはJSONコーデックが含まれます。CBORやCDRを使う場合は、送信側と受信側のアプリで `include` に対応するmanifestを追加します。
+標準manifestにはJSONコーデックが含まれます。CBOR、CDR、MessagePackを使う場合は、送信側と受信側のアプリで `include` に対応するmanifestを追加します。
 
-| コーデック    | manifest               | 変換対象                             | メッセージの定義                       |
-| ------------- | ---------------------- | ------------------------------------ | -------------------------------------- |
-| [JSON](#json) | 標準manifestに含まれる | JSONで表現できるJavaScriptの値       | アプリ側で定義し、デコード後に検証する |
-| [CBOR](#cbor) | `modules/codec/cbor`   | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
-| [CDR](#cdr)   | `modules/codec/cdr`    | 名前付き数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
+| コーデック                  | manifest                    | 変換対象                             | メッセージの定義                       |
+| --------------------------- | --------------------------- | ------------------------------------ | -------------------------------------- |
+| [JSON](#json)               | 標準manifestに含まれる      | JSONで表現できるJavaScriptの値       | アプリ側で定義し、デコード後に検証する |
+| [CBOR](#cbor)               | `modules/codec/cbor`        | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
+| [CDR](#cdr)                 | `modules/codec/cdr`         | 名前付き数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
+| [MessagePack](#messagepack) | `modules/codec/messagepack` | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
 
 ## ESPNow・codec・protocolの責務
 
-| 層               | 責務                                                         | このリポジトリでの例        |
-| ---------------- | ------------------------------------------------------------ | --------------------------- |
-| ESPNow           | バイト列の送受信、送信キュー、通信エラーの処理               | `espnow`                    |
-| codec            | 値とバイト列の相互変換、形式としての妥当性の検証             | `json`、`cbor`、`cdr`       |
-| アプリのprotocol | メッセージの構造、種類、バージョン、値の制約、必要な単位変換 | IMUサンプルの `protocol.ts` |
+| 層               | 責務                                                         | このリポジトリでの例                 |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------ |
+| ESPNow           | バイト列の送受信、送信キュー、通信エラーの処理               | `espnow`                             |
+| codec            | 値とバイト列の相互変換、形式としての妥当性の検証             | `json`、`cbor`、`cdr`、`messagepack` |
+| アプリのprotocol | メッセージの構造、種類、バージョン、値の制約、必要な単位変換 | IMUサンプルの `protocol.ts`          |
 
 `ESPNow` にはエンコード済みのバイト列を渡します。受信時はアプリのprotocolがcodecでデコードし、アプリが扱えるメッセージかを検証します。デコードの成功だけでは、期待するメッセージだとは判断できません。
 
@@ -146,7 +147,7 @@ void sendSample();
 
 `sample-codec` と `sample-protocol` はこのアプリで付けたモジュール名です。小さなアプリでは `protocol.ts` から直接 `json` や `cbor` をimportしても構いません。ここでは形式を選ぶ場所が分かるように `codec.ts` を分けています。
 
-実際のprotocolの例は [IMU同期サンプル](../../examples/imu-sync/shared/protocol.ts) を参照してください。CBORとCDRそれぞれの表現への変換、受信メッセージの検証、加速度や座標の量子化・復元をアプリ側にまとめています。通信の手順は [サンプルのREADME](../../examples/imu-sync/README.md) にあります。
+実際のprotocolの例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。形式ごとの変換と受信検証は各コーデック用のアプリが定義し、加速度や座標の量子化・復元は [共通の処理](../../examples/imu-sync/shared/protocol.ts) にまとめています。
 
 ## JSON
 
@@ -185,9 +186,37 @@ export { encode, decode } from "cbor";
 - 安全な整数はCBORの整数にエンコードします。負のゼロを含むそれ以外の数値はfloat64にエンコードします。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。
 - ネストは最大16階層です。循環参照、CBORタグ、上記以外の単純値、長さ未定のテキスト文字列は対象外です。不正なUTF-8、途中で切れた入力、末尾の余分なデータは例外になります。
 
+## MessagePack
+
+Moddable XS向けのMessagePackコーデックです。IDLやコード生成は不要で、外部コンポーネントなしで利用できます。[MessagePack仕様](https://github.com/msgpack/msgpack/blob/master/spec.md)の基本型に対応し、拡張型は対象外です。
+
+アプリのmanifestに追加します。
+
+```json
+{
+  "include": ["./path/to/moddable-espnow/modules/codec/messagepack"]
+}
+```
+
+共通の送受信例の `codec.ts` は次の内容にします。
+
+```ts
+export { encode, decode } from "messagepack";
+```
+
+- `encode(value)` は `ArrayBuffer` を返します。`null`、真偽値、数値、文字列、配列、文字列キーを持つプレーンオブジェクト、バイトバッファを受け付けます。型付き配列や `DataView` はビューが参照する範囲だけをバイナリとしてエンコードします。
+- `decode(bytes)` は `ArrayBuffer`、`SharedArrayBuffer`、またはビューを受け取り、値を1つ返します。バイナリは入力から独立した `ArrayBuffer` に、マップはプレーンオブジェクトに変換します。マップには重複のない文字列キーが必要です。
+- 安全な整数は最小幅の整数形式に、それ以外の数値は負のゼロを含めfloat64にエンコードします。デコードはfloat32とfloat64にも対応し、安全な整数範囲を超えるint64/uint64は拒否します。`BigInt` は対象外です。
+- 文字列はUTF-8です。送信時の不正なサロゲートは置換文字に変換し、受信時の不正なUTF-8は拒否します。先頭のBOMは保持します。
+- ネストはルートを深さ0として最大16階層です。`undefined`、疎配列の穴、循環参照、`Date`、`Map`、拡張型（Timestampを含む）は対象外です。未対応の値、不正な入力、途中で切れた入力、末尾の余分なデータは例外になります。
+
+メッセージの必須項目や値の範囲は、CBORと同様にアプリのprotocolで検証してください。
+
 ## CDR
 
 Moddable XS向けの固定長スカラー構造体用のCDRコーデックです。外部コンポーネントなしで利用できます。送信は4バイトのカプセル化ヘッダー付きの CDR_LE（XCDR1 PLAIN_CDR）で、受信は CDR_LE と CDR_BE に対応します。[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
+
+CDRの型定義にはOMG IDLを利用できますが、この実装はIDLファイルの読み込みやIDLからのコード生成には未対応です。フィールドの型と並び順は、次のように `createCodec()` のスキーマに直接指定してください。
 
 アプリのmanifestの `include` に `modules/codec/cdr` を追加します。共通の送受信例の `codec.ts` を次の内容にし、送受信で同じスキーマを共有します。
 

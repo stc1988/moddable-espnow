@@ -1,0 +1,7 @@
+{
+  "include": ["../shared"],
+  "modules": {
+    "imu-sync/protocol": "./protocol",
+    "imu-sync/array": "../shared/array"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-cdr-sender"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "sender"
+    }
+  }
+}

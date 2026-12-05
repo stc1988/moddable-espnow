@@ -148,6 +148,8 @@ Include the optional [CBOR module](modules/codec/README.md#cbor) to encode and d
 
 Include the optional [CDR module](modules/codec/README.md#cdr) for fixed-layout numeric payloads using encapsulated XCDR1.
 
+Include the optional [MessagePack module](modules/codec/README.md#messagepack) for binary application payloads without an IDL or external components.
+
 ## Examples
 
 | Example                                                                                           | Description                                                               |
@@ -157,11 +159,11 @@ Include the optional [CDR module](modules/codec/README.md#cdr) for fixed-layout 
 | [imu-sync](examples/imu-sync/README.md)                                                           | Synchronize accelerometer readings and ball position between two displays |
 | [idf-peer](examples/idf-peer/README.md)                                                           | ESP-IDF-format peer discovery and encrypted unicast using the core API    |
 
-The IMU example uses two ESP32 devices with 320×240 displays, with an IMU on the sender. The devices exchange IMU snapshots over CDR by default. Set `config.imuSync.codec` to `"cbor"` in both manifests to use CBOR. From the repository root, build and flash each device separately:
+The IMU example uses two ESP32 devices with 320×240 displays, with an IMU on the sender. Choose the sender and receiver apps for the same codec: CBOR, CDR, JSON, or MessagePack. For example, build and flash the CDR pair from the repository root:
 
 ```sh
-(cd examples/imu-sync/sender && mcconfig -dl -m -p esp32/m5stack_cores3)
-(cd examples/imu-sync/receiver && mcconfig -dl -m -p esp32/m5stack_cores3)
+(cd examples/imu-sync/cdr/sender && mcconfig -dl -m -p esp32/m5stack_cores3)
+(cd examples/imu-sync/cdr/receiver && mcconfig -dl -m -p esp32/m5stack_cores3)
 ```
 
 Connect only the device being flashed. These commands target M5Stack CoreS3; select the appropriate SDK target for other hardware. The `-dl` option opens the command-line debugger for logs.

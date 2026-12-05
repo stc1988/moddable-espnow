@@ -1,0 +1,6 @@
+{
+  "include": ["../shared", "../../../modules/codec/cdr"],
+  "modules": {
+    "imu-sync/protocol": "./protocol"
+  }
+}
