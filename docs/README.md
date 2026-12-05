@@ -212,16 +212,16 @@ const radio = new ESPNow({
 
 M5Stack CoreS3など、320×240以上の画面を持つESP32端末を2台用意してください。サンプルは `espnow` とPiuのLabelを使い、タッチ操作なしで通信を開始します。画面にはMAC、チャネル、TX/RX/エラー件数、相手MAC、RSSI、PING/PONGの連番、返信時間を表示します。表示言語は端末フォントに合わせて英語です。
 
-| 端末   | manifest                                                   | 動作                                                     |
-| ------ | ---------------------------------------------------------- | -------------------------------------------------------- |
-| 送信側 | `examples/network/espnow/broadcast/sender/manifest.json`   | 1秒ごとに連番付きPINGを送信し、PONGを待つ                |
-| 受信側 | `examples/network/espnow/broadcast/receiver/manifest.json` | PINGを表示し、送信元へユニキャストで同じ連番のPONGを返す |
+| 端末   | manifest                                    | 動作                                                     |
+| ------ | ------------------------------------------- | -------------------------------------------------------- |
+| 送信側 | `examples/broadcast/sender/manifest.json`   | 1秒ごとに連番付きPINGを送信し、PONGを待つ                |
+| 受信側 | `examples/broadcast/receiver/manifest.json` | PINGを表示し、送信元へユニキャストで同じ連番のPONGを返す |
 
 リポジトリのルートから、それぞれ次のようにビルド・書き込みします。
 
 ```sh
-(cd examples/network/espnow/broadcast/sender && mcconfig -d -m -p esp32/m5stack_cores3)
-(cd examples/network/espnow/broadcast/receiver && mcconfig -d -m -p esp32/m5stack_cores3)
+(cd examples/broadcast/sender && mcconfig -d -m -p esp32/m5stack_cores3)
+(cd examples/broadcast/receiver && mcconfig -d -m -p esp32/m5stack_cores3)
 ```
 
 書き込み時は対象の端末のみ接続してください。
@@ -250,7 +250,7 @@ M5Stack CoreS3など、320×240以上の画面を持つESP32端末を2台用意�
 
 `Sent (MAC), waiting reply` はMAC層での送信成功、`Reply in ... ms` は受信側アプリからの返信確認です。この返信処理とJSON形式はサンプルだけのもので、汎用モジュールには入りません。
 
-ログだけの最小例は `examples/network/espnow/broadcast/minimal` に残しています。
+ログだけの最小例は `examples/broadcast/minimal` に残しています。
 
 ## ESP-IDF形式での相手発見と暗号化通信
 

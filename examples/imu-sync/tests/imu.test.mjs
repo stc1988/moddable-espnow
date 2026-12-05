@@ -29,9 +29,16 @@ async function testSync(codec) {
   const radios = [];
   const views = [];
   let samples = 0;
-  let now = 10000;
-  const originalNow = Date.now;
-  Date.now = () => now;
+  // The receive interval crosses the 32-bit Time.ticks rollover.
+  let now = 0xffffff80;
+  globalThis.IMUTestTime = {
+    get ticks() {
+      return now >>> 0;
+    },
+    delta(start, end = this.ticks) {
+      return (end - start) >>> 0;
+    },
+  };
   globalThis.IMUTestTimer = { repeat: (callback) => timers.push(callback) };
   globalThis.device = {
     sensor: {
@@ -85,6 +92,10 @@ async function testSync(codec) {
       .replace(
         'import Timer from "timer";',
         "const Timer = globalThis.IMUTestTimer;",
+      )
+      .replace(
+        'import Time from "time";',
+        "const Time = globalThis.IMUTestTime;",
       )
       .replace('from "bounce-model"', `from "${modelURL}"`)
       .replace(
@@ -150,9 +161,9 @@ async function testSync(codec) {
     assert.equal(views[1].snapshot.sequence, 0); // uint16 wraparound
     assert.equal(decode(radios[0].frames[0], codec).sequence, 0);
   } finally {
-    Date.now = originalNow;
     for (const key of [
       "IMUTestTimer",
+      "IMUTestTime",
       "IMUTestView",
       "IMUTestRadio",
       "trace",

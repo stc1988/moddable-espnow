@@ -85,6 +85,10 @@ test("screen sender and receiver exchange a sequence and show application reply"
     .replace(
       /import Timer from ['"]timer['"]/,
       "const Timer = globalThis.ESPNowSampleTimer",
+    )
+    .replace(
+      /import Time from ['"]time['"]/,
+      "const Time = { ticks: 0, delta: (start, end = 0) => (end - start) >>> 0 }",
     );
   let run = 0;
   const load = async (role, settings = {}) => {

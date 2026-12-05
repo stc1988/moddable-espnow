@@ -3,6 +3,7 @@ import type { ReceiveEvent } from "espnow";
 import ESPNow from "espnow";
 import config from "mc/config";
 import type { Application as PiuApplication, Label as PiuLabel } from "piu/MC";
+import Time from "time";
 import Timer from "timer";
 
 interface SampleOptions {
@@ -52,7 +53,7 @@ class SampleBehavior extends Behavior {
   declare peer: string;
   declare signal: string;
   declare payload: string;
-  declare lastSend: number;
+  declare lastSend: number | undefined;
   declare waiting: { sequence: number; time: number } | undefined;
   declare lmk: Uint8Array | undefined;
   declare radio: ESPNow | undefined;
@@ -64,7 +65,7 @@ class SampleBehavior extends Behavior {
     this.peer = "-";
     this.signal = "-";
     this.payload = "-";
-    this.lastSend = 0;
+    this.lastSend = undefined;
     this.waiting = undefined;
   }
 
@@ -98,12 +99,16 @@ class SampleBehavior extends Behavior {
   }
 
   tick() {
-    const now = Date.now();
-    if (sender && this.waiting && now - this.waiting.time > 800) {
+    const now = Time.ticks;
+    if (sender && this.waiting && Time.delta(this.waiting.time, now) > 800) {
       this.status = "No application reply";
       this.waiting = undefined;
     }
-    if (sender && now - this.lastSend >= 1000 && this.radio?.pending === 0) {
+    if (
+      sender &&
+      (this.lastSend === undefined || Time.delta(this.lastSend, now) >= 1000) &&
+      this.radio?.pending === 0
+    ) {
       this.lastSend = now;
       const sequence = ++this.sequence;
       this.waiting = { sequence, time: now };
@@ -168,7 +173,7 @@ class SampleBehavior extends Behavior {
             .toLowerCase()
             .replace(/(..)(?=.)/g, "$1:"))
     ) {
-      this.status = `Reply in ${Date.now() - waiting.time} ms`;
+      this.status = `Reply in ${Time.delta(waiting.time)} ms`;
       this.waiting = undefined;
     }
     this.refresh();

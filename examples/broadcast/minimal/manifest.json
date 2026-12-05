@@ -1,8 +1,5 @@
 {
-  "include": [
-    "$(MODDABLE)/examples/manifest_base.json",
-    "../../../../../modules/network/espnow"
-  ],
+  "include": ["$(MODDABLE)/examples/manifest_base.json", "../../../modules"],
   "modules": {
     "*": "./main"
   }

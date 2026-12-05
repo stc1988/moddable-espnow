@@ -85,17 +85,15 @@ export function decode(
 ): Snapshot | undefined {
   if (!(buffer instanceof ArrayBuffer)) return undefined;
   if (codec === "cdr") {
-    try {
-      const { kind, version, sequence, ax, ay, az, bx, by } =
-        cdr.decode(buffer);
-      if (kind === CDR_IMU && version === VERSION)
-        return snapshotFromFields(sequence, ax, ay, az, bx, by);
-    } catch {
+    const fields = cdr.tryDecode(buffer);
+    if (!fields || fields.kind !== CDR_IMU || fields.version !== VERSION)
       return undefined;
-    }
-    return undefined;
+    const { sequence, ax, ay, az, bx, by } = fields;
+    return snapshotFromFields(sequence, ax, ay, az, bx, by);
   }
-  if (buffer.byteLength > 24) return undefined;
+  // The CBOR snapshot is an array with a minimum wire size of 12 bytes.
+  if (buffer.byteLength < 12 || buffer.byteLength > 24) return undefined;
+  if ((new Uint8Array(buffer, 0, 1)[0] & 0xe0) !== 0x80) return undefined;
   let fields: unknown;
   try {
     fields = decodeCBOR(buffer);

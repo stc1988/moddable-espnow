@@ -15,7 +15,7 @@ const encodeCBOR = ([type, version, sequence, ax, ay, az, bx, by]) => {
     throw new Error("IMU fields must encode zero as a CBOR integer");
   const buffer = new ArrayBuffer(14);
   const view = new DataView(buffer);
-  view.setUint8(0, type === "imu" ? 1 : 0);
+  view.setUint8(0, type === "imu" ? 0x88 : 0);
   view.setUint8(1, version);
   view.setUint16(2, sequence);
   view.setInt16(4, ax);
@@ -31,7 +31,7 @@ const decodeCBOR = (buffer) => {
   if (buffer.byteLength !== 14) throw new Error("Invalid fixture");
   const view = new DataView(buffer);
   return [
-    view.getUint8(0) === 1 ? "imu" : "",
+    view.getUint8(0) === 0x88 ? "imu" : "",
     view.getUint8(1),
     view.getUint16(2),
     view.getInt16(4),

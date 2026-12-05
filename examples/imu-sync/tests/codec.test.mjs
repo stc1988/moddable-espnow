@@ -4,6 +4,7 @@ import {
   createCodec,
   decode,
   encode,
+  getDecodeCalls,
   prepareSnapshot,
 } from "./codec-fixture.mjs";
 
@@ -92,7 +93,9 @@ test("CDR uses the same quantization and the encapsulated IMU wire layout", () =
   const padded = new Uint8Array(data.byteLength + 2);
   padded.set(new Uint8Array(data));
   assert.deepEqual(decode(padded.buffer, "cdr"), snapshot);
+  const decodeCalls = getDecodeCalls();
   assert.equal(decode(data), undefined);
+  assert.equal(getDecodeCalls(), decodeCalls);
   assert.equal(decode(encode(state), "cdr"), undefined);
 });
 
@@ -128,6 +131,9 @@ test("CDR scalar alignment is relative to the end of the encapsulation header", 
   const padded = new Uint8Array(data.byteLength + 2);
   padded.set(new Uint8Array(data));
   assert.deepEqual(codec.decode(padded.buffer), values);
+  assert.deepEqual(codec.tryDecode(padded.buffer), values);
+  assert.equal(codec.tryDecode(data.slice(0, -1)), undefined);
+  assert.throws(() => codec.decode(data.slice(0, -1)), RangeError);
   assert.throws(() => codec.encode({ ...values, kind: 256 }), RangeError);
   assert.throws(() => codec.encode({ ...values, offset: 2.5 }), RangeError);
   assert.throws(() => codec.encode({ kind: 1, reading: 1 }), TypeError);

@@ -4,6 +4,7 @@ import ESPNow from "espnow";
 import type { Codec, Snapshot } from "imu-sync";
 import { decode, prepareSnapshot } from "imu-sync";
 import config from "mc/config";
+import Time from "time";
 import Timer from "timer";
 
 const options = config.imuSync as {
@@ -40,7 +41,7 @@ const peerId = options.peerId
   .toLowerCase()
   .replace(/(..)(?=.)/g, "$1:");
 let source: string | undefined;
-let lastReceive = 0;
+let lastReceive: number | undefined;
 let received: boolean | undefined;
 let sequence = 0;
 let failures = 0;
@@ -56,11 +57,11 @@ const radio = new ESPNow({
     if (sender || (peerId && from !== peerId)) return;
     const next = decode(data, codec);
     if (!next) return;
-    const now = Date.now();
+    const now = Time.ticks;
     // Bind to the first valid sender. Permit a new sender after signal loss.
-    if (source && source !== from && now - lastReceive < 2000) return;
-    // Reject duplicates/old frames, but accept sender reboots after a timeout.
-    if (source === from && now - lastReceive < 2000) {
+    if (lastReceive !== undefined && Time.delta(lastReceive, now) < 2000) {
+      if (source !== from) return;
+      // Reject duplicates/old frames, but accept sender reboots after a timeout.
       const distance = (next.sequence - snapshot.sequence) & 65535;
       if (!distance || distance >= 32768) return;
     }
@@ -103,7 +104,7 @@ Timer.repeat(() => {
     }
     view.show(snapshot, failures ? `TX err ${failures}` : "TX");
   } else {
-    const stale = !lastReceive || Date.now() - lastReceive > 1000;
+    const stale = lastReceive === undefined || Time.delta(lastReceive) > 1000;
     if (received || stale !== view.stale) {
       view.show(snapshot, stale ? "waiting" : "RX");
       view.stale = stale;

@@ -49,6 +49,15 @@ const scalars = {
 
 export type Scalar = keyof typeof scalars;
 
+function invalid(
+  strict: boolean,
+  ErrorType: ErrorConstructor,
+  message: string,
+): undefined {
+  if (strict) throw new ErrorType(message);
+  return undefined;
+}
+
 export function createCodec<const Name extends string>(
   schema: readonly (readonly [Name, Scalar])[],
 ) {
@@ -68,6 +77,48 @@ export function createCodec<const Name extends string>(
   });
   const byteLength = HEADER_SIZE + bodySize;
   const alignmentPadding = (4 - (byteLength % 4)) % 4;
+
+  function readFrame(buffer: ArrayBuffer, strict: true): Record<Name, number>;
+  function readFrame(
+    buffer: ArrayBuffer,
+    strict: false,
+  ): Record<Name, number> | undefined;
+  function readFrame(
+    buffer: ArrayBuffer,
+    strict: boolean,
+  ): Record<Name, number> | undefined {
+    if (!(buffer instanceof ArrayBuffer))
+      return invalid(strict, TypeError, "Expected a CDR ArrayBuffer");
+    if (buffer.byteLength < HEADER_SIZE)
+      return invalid(strict, RangeError, "Truncated CDR header");
+    const view = new DataView(buffer);
+    const identifier = view.getUint16(0);
+    if (identifier !== 0x0000 && identifier !== 0x0001)
+      return invalid(strict, SyntaxError, "Unsupported CDR representation");
+    const padding = view.getUint16(2);
+    if (padding !== 0 && padding !== alignmentPadding)
+      return invalid(strict, SyntaxError, "Invalid CDR encapsulation options");
+    if (
+      buffer.byteLength !== byteLength &&
+      buffer.byteLength !== byteLength + padding
+    )
+      return invalid(
+        strict,
+        RangeError,
+        "CDR byte length does not match schema",
+      );
+    const values = {} as Record<Name, number>;
+    const littleEndian = identifier === 0x0001;
+    for (const { name, get, offset } of fields) {
+      Object.defineProperty(values, name, {
+        value: get.call(view, offset, littleEndian),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    }
+    return values;
+  }
 
   return {
     byteLength,
@@ -92,33 +143,10 @@ export function createCodec<const Name extends string>(
       return buffer;
     },
     decode(buffer: ArrayBuffer): Record<Name, number> {
-      if (!(buffer instanceof ArrayBuffer))
-        throw new TypeError("Expected a CDR ArrayBuffer");
-      if (buffer.byteLength < HEADER_SIZE)
-        throw new RangeError("Truncated CDR header");
-      const view = new DataView(buffer);
-      const identifier = view.getUint16(0);
-      if (identifier !== 0x0000 && identifier !== 0x0001)
-        throw new SyntaxError("Unsupported CDR representation");
-      const padding = view.getUint16(2);
-      if (padding !== 0 && padding !== alignmentPadding)
-        throw new SyntaxError("Invalid CDR encapsulation options");
-      if (
-        buffer.byteLength !== byteLength &&
-        buffer.byteLength !== byteLength + padding
-      )
-        throw new RangeError("CDR byte length does not match schema");
-      const values = {} as Record<Name, number>;
-      const littleEndian = identifier === 0x0001;
-      for (const { name, get, offset } of fields) {
-        Object.defineProperty(values, name, {
-          value: get.call(view, offset, littleEndian),
-          enumerable: true,
-          configurable: true,
-          writable: true,
-        });
-      }
-      return values;
+      return readFrame(buffer, true);
+    },
+    tryDecode(buffer: ArrayBuffer): Record<Name, number> | undefined {
+      return readFrame(buffer, false);
     },
   };
 }
