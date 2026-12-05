@@ -7,7 +7,7 @@ ESP32向けモジュールです。通常のアプリでは `espnow` を使い�
 | `espnow`      | Promise、送信キュー、データのコピー、Wi-Fiの自動初期化   | `manifest.json`              |
 | `espnow/core` | 同期write、read、受信通知、MAC送信結果、相手の登録と設定 | `modules/core/manifest.json` |
 
-コアはWi-Fiをimport・初期化・終了しません。アプリがWi-Fiの開始と終了を管理します。独自ヘッダー、相手の発見、JSON、再送、分割・再構成、アプリケーションACKはどちらにも含みません。命令向けのACK・再送が必要な場合は、任意で追加する `espnow/reliable` を使えます。
+コアはWi-Fiをimport・初期化・終了しません。アプリがWi-Fiの開始と終了を管理します。`espnow` と `espnow/core` はペイロードをバイト列として扱います。標準manifestには、アプリから利用できる [`json` コーデック](../modules/codec/README.md#json) が含まれます。独自ヘッダー、相手の発見、再送、分割・再構成、アプリケーションACKはアプリや上位プロトコルで扱います。命令向けのACK・再送が必要な場合は、任意で追加する `espnow/reliable` を使えます。
 
 `espnow/core` はECMA-419の[Base Class Pattern](https://419.ecma-international.org/#base-class-pattern)と[UDPのパケット送受信](https://419.ecma-international.org/#io-classes-udp-socket)に使い方を合わせています。optionsオブジェクト、受信通知とreadの組み合わせ、Byte Bufferの扱い、終了処理を共通パターンにそろえています。MAC送信結果のonSent、相手の登録、チャネルと暗号鍵の設定はESP-NOW固有のAPIです。
 
@@ -248,7 +248,7 @@ M5Stack CoreS3など、320×240以上の画面を持つESP32端末を2台用意�
 4. 再起動して通信が復帰することを確認する。
 5. 必要に応じ、相互のMACを設定したユニキャスト、同じLMKでの暗号化通信も試す。
 
-`Sent (MAC), waiting reply` はMAC層での送信成功、`Reply in ... ms` は受信側アプリからの返信確認です。この返信処理とJSON形式はサンプルだけのもので、汎用モジュールには入りません。
+`Sent (MAC), waiting reply` はMAC層での送信成功、`Reply in ... ms` は受信側アプリからの返信確認です。PING/PONGの構造と返信処理はサンプル側で定義し、ペイロードの変換には標準の `json` コーデックを使います。
 
 ログだけの最小例は `examples/broadcast/minimal` に残しています。
 

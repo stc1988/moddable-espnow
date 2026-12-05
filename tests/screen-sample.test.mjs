@@ -68,11 +68,16 @@ test("screen sender and receiver exchange a sequence and show application reply"
       this.closed = true;
     }
   };
+  const codec = await readTypeScript(
+    new URL("../modules/codec/json/json.ts", import.meta.url),
+  );
+  const codecURL = `data:text/javascript;base64,${Buffer.from(codec).toString("base64")}`;
   const source = (
     await readTypeScript(
       new URL("../examples/broadcast/shared/sample.ts", import.meta.url),
     )
   )
+    .replace('from "json"', `from "${codecURL}"`)
     .replace(/import ['"]piu\/MC['"]/, "")
     .replace(
       /import config from ['"]mc\/config['"]/,

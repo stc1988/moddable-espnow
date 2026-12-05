@@ -1,6 +1,7 @@
 import "piu/MC";
 import type { ReceiveEvent } from "espnow";
 import ESPNow from "espnow";
+import * as codec from "json";
 import config from "mc/config";
 import type { Application as PiuApplication, Label as PiuLabel } from "piu/MC";
 import Time from "time";
@@ -129,17 +130,23 @@ class SampleBehavior extends Behavior {
     this.received++;
     this.peer = event.peerId;
     this.signal = `${event.rssi} dBm / CH ${event.channel}`;
-    let message: SampleMessage | undefined;
+    let message: unknown;
     try {
-      message = JSON.parse(String.fromArrayBuffer(event.data));
+      message = codec.decode(event.data);
     } catch {
       this.payload = `Binary: ${event.data.byteLength} bytes`;
       this.refresh();
       return;
     }
     if (
-      message?.sample !== "espnow-screen-v1" ||
-      !["ping", "pong"].includes(message.kind) ||
+      typeof message !== "object" ||
+      message === null ||
+      !("sample" in message) ||
+      message.sample !== "espnow-screen-v1" ||
+      !("kind" in message) ||
+      (message.kind !== "ping" && message.kind !== "pong") ||
+      !("sequence" in message) ||
+      typeof message.sequence !== "number" ||
       !Number.isInteger(message.sequence) ||
       message.sequence < 1
     )
@@ -182,7 +189,7 @@ class SampleBehavior extends Behavior {
   transmit(peerId: string | undefined, message: SampleMessage) {
     const radio = this.radio;
     if (!radio) return;
-    radio.send(peerId, ArrayBuffer.fromString(JSON.stringify(message))).then(
+    radio.send(peerId, codec.encode(message)).then(
       () => {
         if (!this.radio) return;
         this.sent++;

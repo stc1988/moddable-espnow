@@ -45,7 +45,7 @@ Add the module to your application's `manifest.json`:
 
 The repository's root `manifest.json` includes the default module, so the Git URL alone is sufficient. For a local checkout, replace the Git include object with the path to this repository's root directory, relative to your application's manifest.
 
-The default manifest includes both the ESP-NOW core and Wi-Fi interface. To use only the core, select `modules/core/manifest.json` and initialize Wi-Fi in your application. To add the reliable command layer, select `modules/reliable/manifest.json`, which also includes the default module.
+The default manifest includes the ESP-NOW core, Wi-Fi interface, and `json` payload codec. To use only the core, select `modules/core/manifest.json` and initialize Wi-Fi in your application. To add the reliable command layer, select `modules/reliable/manifest.json`, which also includes the default module.
 
 ### 3) Choose a channel
 
@@ -141,6 +141,8 @@ Payloads may be `ArrayBuffer`, `SharedArrayBuffer`, `Uint8Array`, `Int8Array`, o
 See the [module API guide](docs/README.md) for options, recovery behavior, and reliable command examples, and the [design and operation guide](docs/BEST_PRACTICES.md) for implementation constraints and application design.
 
 ## Payload codecs
+
+The standard manifest provides the [JSON codec](modules/codec/README.md#json). Import `json` to encode values as UTF-8 payloads and decode received bytes in the application.
 
 Include the optional [CBOR module](modules/codec/README.md#cbor) to encode and decode application payloads with TinyCBOR on ESP32.
 
