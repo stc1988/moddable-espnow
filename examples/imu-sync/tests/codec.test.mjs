@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  createArrayCodec,
-  createCodec,
   decode,
   encode,
   getDecodeCalls,
@@ -190,75 +188,4 @@ test("CDR rejects malformed IMU frames without exposing decoder errors", () => {
   }
   assert.equal(decode(data.slice(0, -1), "cdr"), undefined);
   assert.equal(decode(new ArrayBuffer(data.byteLength + 1), "cdr"), undefined);
-});
-
-test("CDR scalar alignment is relative to the end of the encapsulation header", () => {
-  const codec = createCodec([
-    ["kind", "uint8"],
-    ["reading", "float64"],
-    ["offset", "int16"],
-  ]);
-  const values = { offset: -2, kind: 0xab, reading: 1 };
-  const data = codec.encode(values);
-  assert.equal(
-    Buffer.from(data).toString("hex"),
-    "00010002ab00000000000000000000000000f03ffeff",
-  );
-  assert.deepEqual(codec.decode(data), values);
-  const padded = new Uint8Array(data.byteLength + 2);
-  padded.set(new Uint8Array(data));
-  assert.deepEqual(codec.decode(padded.buffer), values);
-  assert.deepEqual(codec.tryDecode(padded.buffer), values);
-  assert.equal(codec.tryDecode(data.slice(0, -1)), undefined);
-  assert.throws(() => codec.decode(data.slice(0, -1)), RangeError);
-  assert.throws(() => codec.encode({ ...values, kind: 256 }), RangeError);
-  assert.throws(() => codec.encode({ ...values, offset: 2.5 }), RangeError);
-  assert.throws(() => codec.encode({ kind: 1, reading: 1 }), TypeError);
-});
-
-test("CDR schemas reject duplicate field names and preserve own properties", () => {
-  assert.throws(
-    () =>
-      createCodec([
-        ["value", "uint8"],
-        ["value", "uint16"],
-      ]),
-    TypeError,
-  );
-  const codec = createCodec([["__proto__", "uint8"]]);
-  const value = { ["__proto__"]: 5 };
-  assert.deepEqual(codec.decode(codec.encode(value)), value);
-});
-
-test("CDR array codec preserves scalar layout, endianness and validation", () => {
-  const types = ["uint8", "float64", "int16", "float32"];
-  const codec = createArrayCodec(types);
-  const record = createCodec(types.map((type, i) => [String(i), type]));
-  const value = [255, -0, -32768, Math.fround(1.2345)];
-  assert.deepEqual(codec.encode(value), record.encode(value));
-  assert.deepEqual(codec.decode(codec.encode(value)), value);
-  const big = new ArrayBuffer(codec.byteLength);
-  const view = new DataView(big);
-  view.setUint16(0, 0);
-  view.setUint8(4, 255);
-  view.setFloat64(12, -0);
-  view.setInt16(20, -32768);
-  view.setFloat32(24, Math.fround(1.2345));
-  assert.deepEqual(codec.decode(big), value);
-  assert.equal(codec.tryDecode(big.slice(0, -1)), undefined);
-  for (const values of [
-    [],
-    [1],
-    [256, 1, 0, 1],
-    [1, 1, 32768, 1],
-    [1, 1, 0.5, 1],
-    [1, 1, 0, "1"],
-    Array(4),
-  ])
-    assert.throws(() => codec.encode(values));
-  assert.throws(
-    () => codec.encode({ length: 4, 0: 1, 1: 1, 2: 1, 3: 1 }),
-    TypeError,
-  );
-  assert.throws(() => createArrayCodec(["bad"]), TypeError);
 });

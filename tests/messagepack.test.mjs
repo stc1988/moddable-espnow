@@ -15,6 +15,35 @@ const { encode, decode } = await import(
 const hex = (value) => Buffer.from(encode(value)).toString("hex");
 const parse = (value) => decode(Uint8Array.from(Buffer.from(value, "hex")));
 
+test("MessagePack preserves numeric extremes and container type distinctions", () => {
+  for (const value of [
+    Number.MIN_VALUE,
+    -Number.MIN_VALUE,
+    Number.MAX_VALUE,
+    -Number.MAX_VALUE,
+    0.1,
+    Math.fround(1.2345),
+    [],
+    {},
+    { nested: [false, null, { text: "", data: new ArrayBuffer(0) }] },
+  ])
+    assert.deepEqual(decode(encode(value)), value);
+  for (const view of [
+    new Uint16Array([0x1234, 0xabcd]),
+    new Int32Array([-1, 42]),
+    new Float32Array([1.5, -0]),
+  ])
+    assert.deepEqual(
+      new Uint8Array(decode(encode(view))),
+      new Uint8Array(view.buffer, view.byteOffset, view.byteLength),
+    );
+  class Custom {
+    value = 1;
+  }
+  for (const value of [Array(1), { nested: [undefined] }, new Custom()])
+    assert.throws(() => encode(value), TypeError);
+});
+
 test("MessagePack wire fixtures cover scalar formats and safe integer boundaries", () => {
   for (const [value, wire] of [
     [null, "c0"],

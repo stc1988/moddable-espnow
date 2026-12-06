@@ -1,0 +1,18 @@
+{
+  "build": {
+    "NAME": "espnow-cbor-unit-tests"
+  },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "../../modules/codec/cbor"
+  ],
+  "modules": {
+    "main": "./main"
+  },
+  "platforms": {
+    "esp32": {},
+    "...": {
+      "error": "Native CBOR tests require ESP32 (TinyCBOR)"
+    }
+  }
+}

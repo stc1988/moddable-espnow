@@ -1,5 +1,7 @@
 # ペイロードコーデック
 
+codec 単体の型・境界値・不正入力の検証方法は[単体テストの説明](../../tests/CODECS.md)を参照してください。
+
 ESP-NOWはペイロードをバイト列で送受信します。どの形式でも `codec.encode(message)` でメッセージを送信用の `ArrayBuffer` に変換し、`codec.decode(data)` で受信したバイト列からメッセージを復元できます。
 
 標準manifestにはJSONコーデックが含まれます。CBOR、CDR、MessagePackを使う場合は、送信側と受信側のアプリで `include` に対応するmanifestを追加します。
