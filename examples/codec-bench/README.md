@@ -6,40 +6,92 @@ ESP32 1台で、エンコードとデコードの処理時間を個別に測り�
 
 MessagePack欄を、MPack v1.1.1を採用した実装の再計測値へ更新しました。JSON・CBOR・CDRは2026-12-05の改善後の記録を引き継いでいます。全行CoreS3／240 MHz／同じSDK／debug・xsdb接続で、既存の`data-shapes`ベンチを使っています。
 
-時間は6値のレコード1件あたりのµs。整数48値はペイロード全体の処理時間を8で割り、サイズは48値全体のBを表示します。
+スループットの単位は6値を1件とした件/秒です。整数48値のペイロードは8件として数え、サイズは48値全体のBを表示します。
+
+グラフはencode・decodeを分け、同じケースでは縦軸の上限を揃えています。CBOR数値専用は`encodeNumbers`、CDR配列は`createArrayCodec`、MessagePackはMPack版です。
+
+スループットは、丸め前の処理時間から`1,000,000 ÷ µs/件`で換算しています。バッチ内のGCを含む処理時間に基づき、タイマー間の待機時間を除いた値です。待機を含む実時間あたりの処理件数とは異なります。
 
 ### 整数6値
 
-| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+```mermaid
+xychart-beta
+    title "整数6値 encode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 4000
+    bar [1263.45, 737.86, 3206.81, 265.77, 485.27, 820.76]
+```
+
+```mermaid
+xychart-beta
+    title "整数6値 decode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 4000
+    bar [2814.44, 996.19, 994.64, 196.99, 676.36, 1023.97]
+```
+
+| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
 | --- | ---: | ---: | ---: |
-| JSON | 791.48 | 355.31 | 31.97 |
-| CBOR | 1,355.27 | 1,003.83 | 16.94 |
-| CBOR `encodeNumbers` | 311.84 | 1,005.39 | 16.94 |
-| CDR | 3,762.69 | 5,076.35 | 16.00 |
-| CDR `createArrayCodec` | 2,060.71 | 1,478.49 | 16.00 |
-| MessagePack（MPack） | 1,218.38 | 976.59 | 16.72 |
+| JSON | 1,263.45 | 2,814.44 | 31.97 |
+| CBOR | 737.86 | 996.19 | 16.94 |
+| CBOR `encodeNumbers` | 3,206.81 | 994.64 | 16.94 |
+| CDR | 265.77 | 196.99 | 16.00 |
+| CDR `createArrayCodec` | 485.27 | 676.36 | 16.00 |
+| MessagePack（MPack） | 820.76 | 1,023.97 | 16.72 |
 
 ### 整数1値＋float32の5値
 
-| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+```mermaid
+xychart-beta
+    title "整数1値＋float32の5値 encode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 3000
+    bar [557.05, 718.36, 2709.98, 287.95, 510.81, 806.32]
+```
+
+```mermaid
+xychart-beta
+    title "整数1値＋float32の5値 decode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 3000
+    bar [1226.22, 943.94, 945.14, 198.51, 667.97, 1019.05]
+```
+
+| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
 | --- | ---: | ---: | ---: |
-| JSON | 1,795.17 | 815.52 | 89.31 |
-| CBOR | 1,392.07 | 1,059.39 | 28.47 |
-| CBOR `encodeNumbers` | 369.01 | 1,058.04 | 28.47 |
-| CDR | 3,472.82 | 5,037.59 | 28.00 |
-| CDR `createArrayCodec` | 1,957.67 | 1,497.07 | 28.00 |
-| MessagePack（MPack） | 1,240.20 | 981.31 | 47.94 |
+| JSON | 557.05 | 1,226.22 | 89.31 |
+| CBOR | 718.36 | 943.94 | 28.47 |
+| CBOR `encodeNumbers` | 2,709.98 | 945.14 | 28.47 |
+| CDR | 287.95 | 198.51 | 28.00 |
+| CDR `createArrayCodec` | 510.81 | 667.97 | 28.00 |
+| MessagePack（MPack） | 806.32 | 1,019.05 | 47.94 |
 
 ### 整数48値（8件）
 
-| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+```mermaid
+xychart-beta
+    title "整数48値（8件） encode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 10000
+    bar [5193.78, 2252.79, 9824.36, 338.38, 808.44, 4991.66]
+```
+
+```mermaid
+xychart-beta
+    title "整数48値（8件） decode スループット"
+    x-axis ["JSON", "CBOR", "CBOR数値専用", "CDR", "CDR配列", "MessagePack"]
+    y-axis "件/秒（6値＝1件）" 0 --> 10000
+    bar [7274.50, 4941.29, 4939.39, 218.07, 741.49, 5592.05]
+```
+
+| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
 | --- | ---: | ---: | ---: |
-| JSON | 192.54 | 137.47 | 248.75 |
-| CBOR | 443.89 | 202.38 | 129.50 |
-| CBOR `encodeNumbers` | 101.79 | 202.45 | 129.50 |
-| CDR | 2,955.23 | 4,585.62 | 100.00 |
-| CDR `createArrayCodec` | 1,236.96 | 1,348.63 | 100.00 |
-| MessagePack（MPack） | 200.33 | 178.83 | 128.75 |
+| JSON | 5,193.78 | 7,274.50 | 248.75 |
+| CBOR | 2,252.79 | 4,941.29 | 129.50 |
+| CBOR `encodeNumbers` | 9,824.36 | 4,939.39 | 129.50 |
+| CDR | 338.38 | 218.07 | 100.00 |
+| CDR `createArrayCodec` | 808.44 | 741.49 | 100.00 |
+| MessagePack（MPack） | 4,991.66 | 5,592.05 | 128.75 |
 
 MessagePackは各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒で計測しました。先のJS/MPack比較の「256回warm-up・128回/バッチ・5回の中央値」とは別の計測です。CBORの数値配列専用APIとCDRの配列APIは汎用APIと区別してください。
 
