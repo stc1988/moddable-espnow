@@ -92,10 +92,10 @@ async function run(name, directory, doneMarker) {
       if (child.pid && child.exitCode === null && child.signalCode === null)
         process.kill(-child.pid, "SIGTERM");
     };
-    const deadline = setTimeout(() => {
+    let deadline = setTimeout(() => {
       failure = "Timed out";
       terminate();
-    }, 180000);
+    }, 720000);
     const send = (command) => {
       record("input", command);
       child.stdin.write(`${command}\n`);
@@ -108,7 +108,15 @@ async function run(name, directory, doneMarker) {
     createInterface({ input: child.stdout }).on("line", (raw) => {
       record("stdout", raw);
       const line = stripVTControlCharacters(raw);
-      if (!poll && line.includes("Connected to")) {
+      if (!poll && /\[Thread \d+\] Connected to/.test(line)) {
+        clearTimeout(deadline);
+        deadline = setTimeout(
+          () => {
+            failure = "Benchmark timed out after debugger connection";
+            terminate();
+          },
+          target.startsWith("sim") ? 180000 : 600000,
+        );
         send("info threads");
         poll = setInterval(() => send("info instruments"), 1000);
       }

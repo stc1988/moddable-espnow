@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moddable Codec Bench"
+  short_description: "moddable-espnowのcodecを条件別に計測・比較し、知見をドキュメントへ反映する"
+  default_prompt: "$moddable-codec-bench を使ってcodecの性能を計測し、条件付きの比較と知見をcodec文書へ反映してください。"

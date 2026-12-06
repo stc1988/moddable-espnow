@@ -1,6 +1,6 @@
 # ペイロードコーデック
 
-codec 単体の型・境界値・不正入力の検証方法は[単体テストの説明](../../tests/CODECS.md)を参照してください。
+codec 単体の型・境界値・不正入力の検証方法は[単体テストの説明](../../tests/CODECS.md)を参照してください。性能・サイズの比較と採用理由は[codecの性能と選択](PERFORMANCE.md)、再計測は[計測スキル](../../skills/moddable-codec-bench/SKILL.md)にまとめています。
 
 ESP-NOWはペイロードをバイト列で送受信します。どの形式でも `codec.encode(message)` でメッセージを送信用の `ArrayBuffer` に変換し、`codec.decode(data)` で受信したバイト列からメッセージを復元できます。
 
@@ -241,7 +241,7 @@ export { encode, decode } from "messagepack/mpack";
 
 JS版とNative版は別名なので、同じアプリに両方をincludeして比較できます。
 既存の `messagepack` importの実装は変更しません。Native版の検証済み環境と
-計測結果は[比較ベンチマーク](../../examples/codec-bench/messagepack-compare/README.md)を参照してください。
+計測から分かったことは[性能と選択](PERFORMANCE.md)、再計測の入口は[比較ベンチマーク](../../examples/codec-bench/messagepack-compare/README.md)を参照してください。
 
 MPackはMITライセンスです。同梱ソースの著作権表示と
 [ライセンス全文](messagepack/mpack/vendor/mpack/LICENSE)を保持し、組み込んだ

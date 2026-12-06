@@ -1,5 +1,7 @@
 # IMUの性能計測
 
+計測時は[codecベンチスキル](../../skills/moddable-codec-bench/SKILL.md)を参照してください。codec単体の知見は[codecの性能と選択](../../modules/codec/PERFORMANCE.md)にまとめています。
+
 CBORの実パケット全体のencode/decodeを測る手順です。数値配列専用のCBOR APIと比較アプリは削除しました。過去の数値配列ベンチの結果を、現在のIMUパケットの性能として扱わないでください。
 
 ## ホスト検証
@@ -43,7 +45,7 @@ python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/da
 
 32入力の往復を確認し、安定化5秒、baseline 5秒、encode 10秒以上、回復5秒、decode 10秒以上、回復5秒の順に進めます。1回8件の処理をまとめて計時し、ループ・チェックサム・実行中のGCを含み、Timer間の待機は除きます。元ログ、SDK情報、コーデック・protocol・ベンチのハッシュを保存します。
 
-最低3回は繰り返し、各回の結果を上書きせず保存し、中央値と最小値・最大値を報告します。SDK、CPUクロック、debug設定、入力、タイミング、実行コアが違う場合は条件の差として記録します。`info instruments`のChunk/Slot、GC、CPU、System Free Memoryも確認します。空きシステムメモリにはPSRAMが含まれるため、内部RAMの余裕と同一視しません。
+再現性を評価するときは独立セッションを最低3回繰り返し、検証中は各回の作業ログを上書きせず、中央値と最小値・最大値を報告します。検証後は知見と条件を文書へ反映し、生ログや日付別の結果アーカイブはGitへ追加しません。SDK、CPUクロック、debug設定、入力、タイミング、実行コアが違う場合は条件の差として記録します。`info instruments`のChunk/Slot、GC、CPU、System Free Memoryも確認します。空きシステムメモリにはPSRAMが含まれるため、内部RAMの余裕と同一視しません。
 
 ## 無線と表示を含む確認
 

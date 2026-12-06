@@ -1,15 +1,19 @@
 # MessagePack JS / MPack 比較
 
 同じXS VMで、既存の `messagepack` とNative版の `messagepack/mpack` を比較します。
-simulatorのホスト上での比較であり、ESP32の速度・RAM使用量・release性能は示しません。
+計測前に[codecベンチスキル](../../../skills/moddable-codec-bench/SKILL.md)を参照してください。既存の知見は[codecの性能と選択](../../../modules/codec/PERFORMANCE.md)にまとめています。
+
+既定はsimulatorで、引数に `esp32/m5stack_cores3` を指定すると実機の検証と比較を行います。simulatorの結果はESP32の速度・RAM使用量・release性能を示しません。
 
 リポジトリのルートから実行します。`MODDABLE` と `mcconfig` が使える環境が必要です。
 
 ```sh
 node examples/codec-bench/messagepack-compare/collect.mjs
+# 実機（書き込みを行う。ESP-IDF環境が必要）
+# node examples/codec-bench/messagepack-compare/collect.mjs esp32/m5stack_cores3
 ```
 
-最初に `tests/messagepack-native` をsimulatorで実行し、成功した場合に比較アプリを
+最初に `tests/messagepack-native` を指定targetで実行し、成功した場合に比較アプリを
 起動します。ログ、SDKコミット、ホスト情報、ソースハッシュ、計測値は表示される
 `examples/codec-bench/logs/messagepack-compare-*` に保存します。ビルド出力は一時
 ディレクトリです。`done` 後は3秒間の回復観測を行い、xsdbに `quit` を送ります。
@@ -47,3 +51,5 @@ mcconfig -dl -m -p sim
 
 MPack v1.1.1のソースとMITライセンス、取得元・ハッシュは
 [`modules/codec/messagepack/mpack/vendor/mpack`](../../../modules/codec/messagepack/mpack/vendor/mpack) にあります。
+
+起動・ビルドは最大12分、接続後の計測は実機10分／simulator 3分の収集期限です。計測の負荷時間とは別です。ログ・metadata・結果JSONは検証中の作業データとしてGit管理外の`logs/`へ置き、知見と条件をcodec文書へ反映します。日付別の結果アーカイブやソースsnapshotは追加しません。

@@ -14,6 +14,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
+const target = process.argv[2] ?? "sim";
 const project = fileURLToPath(new URL("../../../", import.meta.url));
 const build = mkdtempSync(join(tmpdir(), "espnow-mpack-"));
 const logRoot = join(project, "examples/codec-bench/logs");
@@ -42,7 +43,7 @@ function hashes(directory, prefix = "") {
 }
 const metadata = {
   captured_at: new Date().toISOString(),
-  target: "sim",
+  target,
   build: "debug -dl",
   host: {
     platform: platform(),
@@ -67,7 +68,7 @@ writeFileSync(
 );
 
 async function run(name, directory, doneMarker) {
-  const args = ["-dl", "-m", "-p", "sim", "-o", build];
+  const args = ["-dl", "-m", "-p", target, "-o", build];
   const start = performance.now(),
     events = [];
   const record = (type, text) =>
@@ -91,10 +92,10 @@ async function run(name, directory, doneMarker) {
       if (child.pid && child.exitCode === null && child.signalCode === null)
         process.kill(-child.pid, "SIGTERM");
     };
-    const deadline = setTimeout(() => {
+    let deadline = setTimeout(() => {
       failure = "Timed out";
       terminate();
-    }, 180000);
+    }, 720000);
     const send = (command) => {
       record("input", command);
       child.stdin.write(`${command}\n`);
@@ -107,7 +108,15 @@ async function run(name, directory, doneMarker) {
     createInterface({ input: child.stdout }).on("line", (raw) => {
       record("stdout", raw);
       const line = stripVTControlCharacters(raw);
-      if (!poll && line.includes("Connected to")) {
+      if (!poll && /\[Thread \d+\] Connected to/.test(line)) {
+        clearTimeout(deadline);
+        deadline = setTimeout(
+          () => {
+            failure = "Benchmark timed out after debugger connection";
+            terminate();
+          },
+          target.startsWith("sim") ? 180000 : 600000,
+        );
         send("info threads");
         poll = setInterval(() => send("info instruments"), 1000);
       }

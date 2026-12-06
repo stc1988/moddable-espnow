@@ -29,11 +29,14 @@ negative tests are logged; aborts and debugger breaks fail the run. Simulator
 measurements describe host XS performance and do not establish ESP32 speed,
 release performance, radio throughput, native malloc peaks or long-term leaks.
 
-## Recorded results
+## Reference and data policy
 
-- [CoreS3 hardware comparison](../results/2026-12-06-cores3-microcdr/README.md): native checks and five-round comparison on ESP32-S3.
-- [Simulator comparison](../results/2026-12-06-sim-microcdr/README.md).
+Consult the [codec benchmark skill](../../../skills/moddable-codec-bench/SKILL.md)
+before measuring. Read the retained findings in [codec performance](../../../modules/codec/PERFORMANCE.md).
+The collector separates the build/connection deadline (12 minutes) from runtime
+(10 minutes on hardware, 3 minutes on simulator). This avoids truncating hardware
+rounds to fit a build-inclusive timeout; application timing remains unchanged.
 
-The original collector has a 180-second limit per app, including build and flash.
-The hardware record includes the temporary collector with a 600-second deadline
-used to finish all rounds; the application and benchmark settings are unchanged.
+Raw logs and JSON summaries are temporary working data under the ignored `logs/`
+directory. Update codec documentation with validated findings and conditions;
+do not commit dated result archives, build outputs, or source snapshots.
