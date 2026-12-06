@@ -1,5 +1,4 @@
 import { createCodec } from "cdr";
-import { createCodec as createJS } from "cdr/js";
 import { collectGarbage } from "cdr-test-gc";
 
 export function runChecks() {
@@ -44,8 +43,7 @@ export function runChecks() {
   ];
   for (const [type, size, min, max] of scalars) {
     const schema = [["value", type]],
-      codec = createCodec(schema),
-      js = createJS(schema);
+      codec = createCodec(schema);
     const values =
       min === undefined
         ? [
@@ -63,16 +61,31 @@ export function runChecks() {
         : [min, min + 1, 0, max - 1, max];
     for (const value of values) {
       const wire = codec.encode({ value });
-      equal(wire, js.encode({ value }), `${type} wire parity`);
-      equal(codec.byteLength, js.byteLength);
-      equal(codec.decode(wire), js.decode(wire));
-      equal(js.decode(wire), codec.decode(js.encode({ value })));
+      // Build the expected frame independently using the standard DataView API.
+      const expected = new ArrayBuffer(4 + size);
+      const view = new DataView(expected);
+      view.setUint8(1, 1);
+      view.setUint8(3, (4 - (size % 4)) % 4);
+      const [set, get] = {
+        uint8: [DataView.prototype.setUint8, DataView.prototype.getUint8],
+        int16: [DataView.prototype.setInt16, DataView.prototype.getInt16],
+        uint16: [DataView.prototype.setUint16, DataView.prototype.getUint16],
+        int32: [DataView.prototype.setInt32, DataView.prototype.getInt32],
+        uint32: [DataView.prototype.setUint32, DataView.prototype.getUint32],
+        float32: [DataView.prototype.setFloat32, DataView.prototype.getFloat32],
+        float64: [DataView.prototype.setFloat64, DataView.prototype.getFloat64],
+      }[type];
+      set.call(view, 4, value, true);
+      const restored = get.call(view, 4, true);
+      equal(wire, expected, `${type} wire layout`);
+      equal(codec.byteLength, expected.byteLength);
+      equal(codec.decode(wire), { value: restored });
       // Independent BE frame: reverse only the scalar body.
       const be = new Uint8Array(wire.slice(0));
       be[1] = 0;
       for (let i = 0; i < size; i++)
         be[4 + i] = new Uint8Array(wire)[4 + size - i - 1];
-      equal(codec.decode(be), js.decode(be.buffer), `${type} BE`);
+      equal(codec.decode(be), { value: restored }, `${type} BE`);
       for (let i = 0; i < 4 + size; i++)
         equal(codec.tryDecode(wire.slice(0, i)), undefined);
     }
@@ -88,11 +101,16 @@ export function runChecks() {
     ["reading", "float64"],
     ["offset", "int16"],
   ];
-  const align = createCodec(alignSchema),
-    jsAlign = createJS(alignSchema);
+  const align = createCodec(alignSchema);
   const alignValues = { kind: 0xab, reading: 1, offset: -2 };
   const wire = align.encode(alignValues);
-  equal(wire, jsAlign.encode(alignValues));
+  equal(
+    wire,
+    Uint8Array.from([
+      0, 1, 0, 2, 0xab, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xf0, 0x3f, 0xfe,
+      0xff,
+    ]).buffer,
+  );
   const padded = new Uint8Array(wire.byteLength + 2);
   padded.set(new Uint8Array(wire));
   equal(align.decode(padded), alignValues);

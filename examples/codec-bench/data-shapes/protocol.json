@@ -24,5 +24,11 @@
     "xs/platforms/esp/xsHost.c and xs/platforms/mc/xsHosts.c instrumentation reset"
   ],
   "guidance_discrepancy": "Time Guide table says microsecondsjson; installed module and prior working example use modules/base/microseconds.",
-  "protocol_version": 1
+  "protocol_version": 1,
+  "string_cases": {
+    "ascii64": "[uint16 sequence, ASCII string of exactly 64 UTF-8 bytes]",
+    "unicode64": "[uint16 sequence, Japanese + emoji string of exactly 64 UTF-8 bytes]",
+    "mixed6": "[uint16 sequence, ASCII label, int16 reading, Japanese + emoji status, float32 value, Japanese description]"
+  },
+  "string_procedure": "Select with --strings. Three cases use the existing 32-input, 8-payload/callback, 10-second-per-direction and 5-second idle procedure. One payload is one record. Input generation is excluded; UTF-8 conversion and validation are included. First payload bytes are logged outside the timed section for independent interoperability checks."
 }

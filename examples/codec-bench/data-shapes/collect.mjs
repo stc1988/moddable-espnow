@@ -14,10 +14,17 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("./apps", import.meta.url));
 const defaultCodecs = ["json", "cbor", "cdr", "messagepack"];
-const codecs = process.argv.length > 2 ? process.argv.slice(2) : defaultCodecs;
+const stringMode = process.argv.includes("--strings");
+const requested = process.argv.slice(2).filter((arg) => arg !== "--strings");
+const codecs = requested.length ? requested : defaultCodecs;
 const protocolCodecs = ["imu-cbor"];
 if (
-  codecs.some((codec) => ![...defaultCodecs, ...protocolCodecs].includes(codec))
+  codecs.some(
+    (codec) =>
+      !(
+        stringMode ? defaultCodecs : [...defaultCodecs, ...protocolCodecs]
+      ).includes(codec),
+  )
 )
   throw new Error("Choose json, cbor, cdr, messagepack or imu-cbor");
 
@@ -25,6 +32,7 @@ const logs = fileURLToPath(new URL("../logs", import.meta.url));
 mkdirSync(logs, { recursive: true });
 const output = mkdtempSync(join(logs, "data-shapes-"));
 const args = ["-dl", "-m", "-p", "esp32/m5stack_cores3"];
+if (stringMode) args.push("benchCases=strings");
 console.log(`Logs: ${output}`);
 
 const project = fileURLToPath(new URL("../../../", import.meta.url));
@@ -53,7 +61,14 @@ function hashes(directory) {
   return result;
 }
 const metadata = {
-  protocol_version: 1,
+  protocol_version: stringMode ? 2 : 1,
+  ...(stringMode
+    ? {
+        selected_cases: ["ascii64", "unicode64", "mixed6"],
+        measurement_scope:
+          "String arrays: uint16 sequence plus 64-byte ASCII / Unicode string; mixed six-field array. Includes UTF-8 conversion, validation and CDR array/record adapter; excludes input generation, radio and display.",
+      }
+    : {}),
   captured_at: new Date().toISOString(),
   target: "esp32/m5stack_cores3",
   build: "debug -dl",

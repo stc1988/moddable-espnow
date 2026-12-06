@@ -155,7 +155,7 @@ setTimeout(() => {
 `,
     { mode: 0o755 },
   );
-  for (const codec of ["cdr", "messagepack"]) {
+  for (const codec of ["messagepack"]) {
     const output = execFileSync(
       process.execPath,
       [
@@ -178,16 +178,13 @@ setTimeout(() => {
     t.after(() => rmSync(logs, { recursive: true, force: true }));
     const result = JSON.parse(readFileSync(join(logs, "results.json"), "utf8"));
     assert.equal(result.metadata.target, "fixture-target");
-    assert.equal(
-      result.events.filter((r) => r.event === "summary").length,
-      codec === "cdr" ? 6 : 8,
-    );
+    assert.equal(result.events.filter((r) => r.event === "summary").length, 8);
   }
   const args = readFileSync(calls, "utf8")
     .trim()
     .split("\n")
     .map((s) => JSON.parse(s));
-  assert.equal(args.length, 4);
+  assert.equal(args.length, 2);
   for (const call of args)
     assert.equal(call[call.indexOf("-p") + 1], "fixture-target");
 });

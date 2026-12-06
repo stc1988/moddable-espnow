@@ -1,12 +1,12 @@
 # codec 単体テスト
 
-IMU のスキーマや protocol に依存せず、`modules/codec` の実装を直接検証します。
+`modules/codec` の実装を直接検証します。Native CDRの検証アプリには、IMUのprotocolを使った結合テストも含みます。
 
 ```sh
 npm run test:codec
 ```
 
-このコマンドは JSON・CDR・MessagePack を Node 上で実行します。`npm test` にも含まれます。
+このコマンドは JSON・MessagePack を Node 上で実行します。`npm test` にも含まれます。
 TypeScript の本番ソースを一時ディレクトリへコンパイルして読み込みます。
 JSON の XS 固有の文字列変換関数は Node の TextEncoder / TextDecoder で補います。
 そのため、このテストは XS 固有の文字コード変換の完全な互換性を保証しません。
@@ -31,9 +31,8 @@ xsdb で各グループの `PASS CBOR ...` と、最後の `CBOR TESTS PASS asse
 
 ## Native CDR (Micro CDR)
 
-`cdr` is now the native implementation. Node's CDR and IMU fixtures explicitly
-use the retained `cdr/js` reference; they do not execute the C binding. Test the
-production implementation separately:
+CDRはNative実装のみです。Nodeのテストには含めず、本番のJS / C実装をXS上で検証します。
+単体の型・境界・不正入力・GCの検証に加えて、IMUの本番protocolのワイヤー形式と受信検証も含みます。
 
 ```sh
 cd tests/cdr-native
@@ -41,8 +40,7 @@ mcconfig -dl -m -p sim
 ```
 
 For CoreS3 replace `sim` with `esp32/m5stack_cores3` (this flashes the device).
-Require both `CDR_TESTS_PASS assertions=...` and `CDR_TESTS_DONE`, then `quit`.
-For automatic collection of checks and the comparison benchmark, run
-`node examples/codec-bench/cdr-compare/collect.mjs` from the repository root.
+Require `CDR_TESTS_PASS assertions=...`, `CDR_IMU_TESTS_PASS assertions=...`, and
+`CDR_TESTS_DONE`, then `quit`.
 
 The tests run with the target's default VM memory settings.

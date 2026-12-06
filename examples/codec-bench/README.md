@@ -8,9 +8,9 @@ codecの選択に役立つ知見、採用中の4形式の比較表・グラフ�
 
 | 目的                         | アプリ／入口                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| codec間の文字列比較          | `data-shapes/collect.mjs --strings`。64 BのASCII／日本語・絵文字、数値との混在 |
 | codec間の数値配列比較        | `data-shapes/`。JSON、CBOR、CDR、MessagePack（MPack）                                      |
 | 名前付き6フィールドの比較    | `shared/` と `json/`、`cbor/`、`cdr/`、`messagepack/`                                      |
-| CDRのJS/native比較           | [cdr-compare](cdr-compare/README.md)                                                       |
 | MessagePackのJS/native比較   | [messagepack-compare](messagepack-compare/README.md)                                       |
 | IMU通信パケット全体          | `imu-packet/` と `data-shapes/apps/imu-cbor/`。[IMUの性能計測](../imu-sync/PERFORMANCE.md) |
 | コーデックの型・不正入力検証 | [codec単体テスト](../../tests/CODECS.md)、`checks/`                                        |
@@ -36,8 +36,24 @@ python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/da
 
 生成する元ログ、metadata、解析JSONはGit管理外の `logs/` に置く検証用データです。結果から分かったことと条件付きの比較をcodec文書へ反映し、日付別の結果フォルダやソースsnapshotは管理対象へ追加しません。
 
+
+## 文字列の比較
+
+```sh
+node examples/codec-bench/data-shapes/collect.mjs --strings
+python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/data-shapes-XXXXXX
+```
+
+`--strings cdr`のように対象形式を絞れます。引数なしの数値3ケースは従来どおりです。
+
+- `ascii64`：`[sequence, text]`。文字列はASCIIで64 UTF-8 B。
+- `unicode64`：同じ構造で、日本語と絵文字を含む64 UTF-8 B。同じバイト数でASCIIと比較します。
+- `mixed6`：sequence、ASCII名、int16値、日本語・絵文字の状態、float32値、日本語の説明の6要素。
+
+各ケース32入力を全値往復検証し、8ペイロード/callback、encode・decode各10秒以上、各待機5秒で測ります。1ペイロード＝1件で、48数値のような8件正規化はしません。入力文字列の生成は計測外、UTF-8変換・復元・codec内の検証・CDRの配列↔構造体変換は計測内です。最初の入力のバイト列も計時外で出力し、相互運用を確認できます。
+
 ## 検証
 
-ホストテストは `npm test` と `npm run typecheck`。NodeのCDR参照実装やCBORモックの成功はnative本体の検証を代替しません。実機・simulatorの検証manifestと成功マーカーは [codec単体テスト](../../tests/CODECS.md) を参照してください。
+ホストテストは `npm test` と `npm run typecheck`。CDRはXS上で検証します。NodeのCBORモックの成功はnative本体の検証を代替しません。実機・simulatorの検証manifestと成功マーカーは [codec単体テスト](../../tests/CODECS.md) を参照してください。
 
 `tests/` には計測処理と解析のホスト検証があります。収集スクリプトと計測本体を変更するときは、対象になるテストを実行してください。

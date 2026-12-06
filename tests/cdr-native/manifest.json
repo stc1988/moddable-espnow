@@ -4,12 +4,15 @@
   },
   "include": [
     "$(MODDABLE)/examples/manifest_base.json",
-    "../../modules/codec/cdr",
-    "../../modules/codec/cdr/manifest_js.json"
+    "../../modules/codec/cdr"
   ],
   "modules": {
     "main": "./main",
     "cdr-checks": "./checks",
-    "cdr-test-gc": "./gc"
+    "cdr-test-gc": "./gc",
+    "cdr-imu-checks": "./imu-checks",
+    "imu-sync": "../../examples/imu-sync/shared/protocol",
+    "imu-sync/schema": "../../examples/imu-sync/shared/schema",
+    "imu-sync/protocol": "../../examples/imu-sync/cdr/protocol"
   }
 }

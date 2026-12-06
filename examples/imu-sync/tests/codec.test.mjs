@@ -3,7 +3,6 @@ import { test } from "node:test";
 import {
   decode,
   encode,
-  getDecodeCalls,
   prepareSnapshot,
   schemaURL,
 } from "./codec-fixture.mjs";
@@ -138,47 +137,4 @@ test("invalid local state is rejected before being silently coerced", () => {
     );
     assert.throws(() => encode({ ...state, ball: { x, y: 0 } }), RangeError);
   }
-});
-
-test("CDR uses the same quantization and the encapsulated IMU wire layout", () => {
-  const state = {
-    sequence: 0x1234,
-    accelerometer: { x: 0, y: -1 / 1024, z: 1 },
-    ball: { x: 0, y: 1 },
-  };
-  const { data, snapshot } = prepareSnapshot(state, "cdr");
-  assert.equal(
-    Buffer.from(data).toString("hex"),
-    "00010002490134120000ffff00040000ffff",
-  );
-  assert.equal(data.byteLength, 18);
-  assert.deepEqual(decode(data, "cdr"), snapshot);
-  assert.deepEqual(snapshot, prepareSnapshot(state).snapshot);
-  const bigEndian = Uint8Array.from(
-    Buffer.from("00000000490112340000ffff04000000ffff", "hex"),
-  ).buffer;
-  assert.deepEqual(decode(bigEndian, "cdr"), snapshot);
-  const padded = new Uint8Array(data.byteLength + 2);
-  padded.set(new Uint8Array(data));
-  assert.deepEqual(decode(padded.buffer, "cdr"), snapshot);
-  const decodeCalls = getDecodeCalls();
-  assert.equal(decode(data), undefined);
-  assert.equal(getDecodeCalls(), decodeCalls);
-  assert.equal(decode(encode(state), "cdr"), undefined);
-});
-
-test("CDR rejects malformed IMU frames without exposing decoder errors", () => {
-  const data = encode(state, "cdr");
-  for (const [offset, value] of [
-    [1, 7],
-    [3, 1],
-    [4, 0],
-    [5, 2],
-  ]) {
-    const bad = data.slice(0);
-    new Uint8Array(bad)[offset] = value;
-    assert.equal(decode(bad, "cdr"), undefined);
-  }
-  assert.equal(decode(data.slice(0, -1), "cdr"), undefined);
-  assert.equal(decode(new ArrayBuffer(data.byteLength + 1), "cdr"), undefined);
 });

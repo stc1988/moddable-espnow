@@ -51,7 +51,7 @@ metadata['runs']=all_runs
 metadata['summary']=[]
 for run in all_runs:
  if not run['completed'] or run['stops']: raise SystemExit(f"Incomplete run: {run['codec']}")
- for case in (('imu-packet',) if run['codec'] == 'imu-cbor' else ('integer6','float6','integer48')):
+ for case in (('imu-packet',) if run['codec'] == 'imu-cbor' else metadata.get('selected_cases', ('integer6','float6','integer48'))):
   val=next(x for x in run['bench'] if x['event']=='validated' and x['case']==case)
   en=next(x for x in run['bench'] if x['event']=='result' and x['case']==case and x['direction']=='encode')
   de=next(x for x in run['bench'] if x['event']=='result' and x['case']==case and x['direction']=='decode')

@@ -300,6 +300,6 @@ const sample = createCodec(
 - `decode()`／`tryDecode()`の入力は`ArrayBuffer`、`SharedArrayBuffer`、ビューです。不正フレームには`decode()`が例外を投げ、`tryDecode()`が`undefined`を返します。メモリ不足やユーザーコードの例外まで握りつぶすAPIではありません。
 - OMG IDLの読み込みや汎用のコード生成は提供しません。アプリの意味的な値の制約やバージョン判定はprotocol側で検証してください。
 
-以前の7スカラー型だけのJS実装は、比較用の`cdr/js`として`modules/codec/cdr/manifest_js.json`から利用できます。標準のCDR manifestには含めません。Nodeの既存テストはこの参照実装を検証し、native本体は[XSテスト](../../tests/CODECS.md)で検証します。
+CDR本体は[XSテスト](../../tests/CODECS.md)で検証します。旧JS実装とJS／Native比較ベンチは削除済みです。
 
-[JS／Micro CDR比較](../../examples/codec-bench/cdr-compare/README.md)、[IMU同期サンプル](../../examples/imu-sync/README.md)も参照してください。
+[IMU同期サンプル](../../examples/imu-sync/README.md)も参照してください。

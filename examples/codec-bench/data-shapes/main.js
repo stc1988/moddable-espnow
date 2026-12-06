@@ -1,9 +1,13 @@
 import { configure, decode, encode, name } from "bench-codec";
+import config from "mc/config";
 import Time from "time";
 import Timer from "timer";
 
 const SAMPLE_COUNT = 32;
-const cases = ["integer6", "float6", "integer48"];
+const stringMode = config.benchCases === "strings";
+const cases = stringMode
+  ? ["ascii64", "unicode64", "mixed6"]
+  : ["integer6", "float6", "integer48"];
 const started = Time.microseconds;
 let checksum = 0;
 function now() {
@@ -22,6 +26,19 @@ function integers(i) {
 }
 function sample(kind, i) {
   const a = integers(i);
+  if (kind === "ascii64")
+    return [i, `sensor-${i.toString(16).padStart(2, "0")}-`.padEnd(64, "x")];
+  if (kind === "unicode64")
+    return [i, "温度😀".repeat(6) + i.toString(16).padStart(4, "0")];
+  if (kind === "mixed6")
+    return [
+      i,
+      `sensor-${i.toString(16).padStart(2, "0")}`,
+      a[1],
+      "正常😀",
+      Math.fround(1.25 + i / 16),
+      "温度センサー",
+    ];
   if (kind === "float6")
     return [
       a[0],
@@ -119,6 +136,9 @@ function runCase(caseIndex) {
       size_max: Math.max(...sizes),
       size_mean: sizes.reduce((a, b) => a + b, 0) / SAMPLE_COUNT,
       first_input: inputs[0],
+      ...(stringMode
+        ? { first_wire: Array.from(new Uint8Array(payloads[0])) }
+        : {}),
     });
     idle(`${kind}:stabilize`, () => {
       idle(`${kind}:baseline`, () => {
