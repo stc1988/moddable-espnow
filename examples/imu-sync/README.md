@@ -36,9 +36,7 @@ senderが物理演算を行い、加速度XYZ・連番・正規化したボー�
 
 無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor)が12〜24バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
 
-各形式のペイロード変換は、その形式のディレクトリにある `protocol.ts` が担当します。このサンプルの通信構造の正本は [schema.cddl](schema.cddl) です。開発時に`cddlparser`で解析し、サンプル専用の生成処理で通信用の型・範囲検証・CDRのフィールド名・型・CBORサイズ上限・[仕様表](SCHEMA.md)を生成します。
-
-アプリの状態を表す`Snapshot`型と、加速度・座標を通信整数へ変換して元に戻す処理は通常の[shared/protocol.ts](shared/protocol.ts)で管理します。ここで単位・倍率・量子化・復元を定義し、CDDLに独自注釈は付けません。定義の更新と互換性の維持については[IMU同期サンプルのデータ定義](SCHEMA-WORKFLOW.md)、計測については[性能比較の手順](PERFORMANCE.md)を参照してください。
+通信構造の正本は [schema.cddl](schema.cddl) です。定義の更新と互換性の維持については[IMU同期サンプルのデータ定義](SCHEMA-WORKFLOW.md)、計測については[性能比較の手順](PERFORMANCE.md)を参照してください。
 
 ### CBOR ペイロード
 

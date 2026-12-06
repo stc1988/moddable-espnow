@@ -9,11 +9,11 @@ ESP32向けモジュールです。通常のアプリでは `espnow` を使い�
 
 コアはWi-Fiをimport・初期化・終了しません。アプリがWi-Fiの開始と終了を管理します。`espnow` と `espnow/core` はペイロードをバイト列として扱います。標準manifestには、アプリから利用できる [`json` コーデック](../modules/codec/README.md#json) が含まれます。独自ヘッダー、相手の発見、再送、分割・再構成、アプリケーションACKはアプリや上位プロトコルで扱います。命令向けのACK・再送が必要な場合は、任意で追加する `espnow/reliable` を使えます。
 
-`espnow/core` はECMA-419の[Base Class Pattern](https://419.ecma-international.org/#base-class-pattern)と[UDPのパケット送受信](https://419.ecma-international.org/#io-classes-udp-socket)に使い方を合わせています。optionsオブジェクト、受信通知とreadの組み合わせ、Byte Bufferの扱い、終了処理を共通パターンにそろえています。MAC送信結果のonSent、相手の登録、チャネルと暗号鍵の設定はESP-NOW固有のAPIです。
+`espnow/core` はECMA-419の[Base Class Pattern](https://419.ecma-international.org/#base-class-pattern)と[UDPのパケット送受信](https://419.ecma-international.org/#io-classes-udp-socket)に使い方を合わせています。MAC送信結果のonSent、相手の登録、チャネルと暗号鍵の設定はESP-NOW固有のAPIです。
 
 ## 設計・運用の指針
 
-[ESP-NOWの設計・運用ガイド](./BEST_PRACTICES.md) に、coreの実装済みガードレールと変更時に守る制約、アプリ側の送信方式・チャネル・受信検証・鍵・再送・復旧の判断基準をまとめています。実機確認の観点も参照できます。
+[ESP-NOWの設計・運用ガイド](./BEST_PRACTICES.md) に、coreの変更時に守る制約、アプリ側の送信方式・チャネル・受信検証・鍵・再送・復旧の判断基準をまとめています。実機確認の観点も参照できます。
 
 ## コアの利用
 
@@ -62,17 +62,17 @@ radio.write(Uint8Array.of(1, 2, 3), BROADCAST);
 | `close()` / `[Symbol.dispose]()`                 | 同じ終了処理。複数回呼べる。以後のコールバックは止まる                                        |
 | `getESPNowId()`                                  | STAのMACアドレスを取得                                                                        |
 
-コールバックの `this` はコアのインスタンスです。ネイティブ処理からの内部通知メソッドは公開しません。
+コールバックの `this` はコアのインスタンスです。
 
-optionsは省略できません。設定を省く場合も `new ESPNowCore({})` とします。コアはoptionsを書き換えず、対応する各プロパティを一度だけ読み取ります。コールバックは構築時に保存し、`null` または省略で通知を無効にできます。未知のプロパティと `io` は無視します。通常のAPIである `new ESPNow()` は引き続き引数を省略できます。
+設定を省く場合も `new ESPNowCore({})` とします。コールバックは `null` または省略で無効にできます。
 
-`read()` の戻り値はArrayBufferで、`peerId`、`destination`、`broadcast`、`rssi`、`channel` が付いています。UDP同様、通知後にreadで取り出します。受信バッファは `receiveQueueLength`（既定8件、1〜65535件）で制限し、満杯なら新着パケットを破棄します。C側の通知待ちとJS側の未読パケットを合わせて制限し、満杯の場合はコピーや通知メッセージの確保、ArrayBuffer生成の前に破棄します。readで1件取り出すと、その受け入れ枠が戻ります。これはreadのための受信バッファであり、送信待ちキューではありません。
+`read()` の戻り値はArrayBufferで、`peerId`、`destination`、`broadcast`、`rssi`、`channel` が付いています。UDP同様、通知後にreadで取り出します。受信バッファは `receiveQueueLength`（既定8件、1〜65535件）で制限し、満杯なら新着パケットを破棄します。上限にはC側の通知待ちとJS側の未読パケットを含みます。
 
 `read(byteLength)` は非負の安全な整数で読み取りサイズの上限を指定します。1パケット全体が収まる場合だけ、メタデータ付きArrayBufferを返します。小さすぎる場合は例外を投げ、パケットを保持します。
 
-`read(buffer)` は指定したバッファに1パケットのデータだけをコピーし、バイト数を返します。メタデータや独自のプロパティには触れないため、拡張不可のバッファも利用できます。受信情報が必要な場合は `read()` または `read(byteLength)` を使ってください。ビューを渡した場合は、そのビューの範囲に書き込みます。バッファが小さい場合は例外を投げ、パケットは未読のまま残します。パケットの一部だけを読み出すことはできません。現実装では受信時にArrayBufferを作るため、`read(buffer)` を使っても受信時のメモリ確保はなくなりません。
+`read(buffer)` は指定したバッファに1パケットのデータだけをコピーし、バイト数を返します。メタデータは書き込みません。受信情報が必要な場合は `read()` または `read(byteLength)` を使ってください。ビューを渡した場合は、そのビューの範囲に書き込みます。バッファが小さい場合は例外を投げ、パケットは未読のまま残します。パケットの一部だけを読み出すことはできません。現実装では受信時にArrayBufferを作るため、`read(buffer)` を使っても受信時のメモリ確保はなくなりません。
 
-コアは送信データをJavaScriptでコピーせず、ESP-IDFへ渡します。ESP-IDFはwriteが戻った後の送信元バッファを必要としません。次のwriteはonSentを受けてから呼びます。onSentは「次を送れる」通知とは区別したESP-NOW固有の結果通知で、成功しても相手アプリの受信を保証しません。ブロードキャストでは相手の受信自体も保証しません。
+writeが戻った後は送信元バッファを再利用できます。次のwriteはonSentを受けてから呼びます。onSentは「次を送れる」通知とは区別したESP-NOW固有の結果通知で、成功しても相手アプリの受信を保証しません。ブロードキャストでは相手の受信自体も保証しません。
 
 Serialの `onWritable(bytes)` は送信可能なバイト数を知らせる通知です。コアは1件ずつ送信し、送信結果を `onSent` で知らせます。このため、`onWritable` は提供しません。
 
@@ -102,8 +102,6 @@ radio.close();
 - onReceiveのthisはラッパーです。targetも使えます。
 - 旧版のofflineChannelとaddPeer(id, lmk)はこのラッパーだけで受け付けます。
 - 送信完了通知を `sendTimeout`（既定2000ms、正の整数）以内に受け取れなければ、送信中と待機中のPromiseをrejectし、コアを終了します。`faulted` がtrueになり、`onError(error)` で通知します。`recover()` で再初期化するまで送信を受け付けません。
-
-Stack-chanのアダプターと画面付きサンプルは `espnow` を使います。
 
 以前の `espnow/queued` を使っているアプリは、import先を `espnow` に変更してください。低水準APIを使っているアプリは、import先を `espnow/core` に、include先を `modules/core/manifest.json` に変更してください。クラス名とオプション型名は、通常のAPIが `ESPNow` と `ESPNowOptions`、低水準APIが `ESPNowCore` と `ESPNowCoreOptions` です。
 
@@ -179,7 +177,7 @@ await commands.send(peerId, Uint8Array.of(1));
 
 ## 送信完了通知が失われた場合の復旧
 
-タイムアウト後は、遅延した完了通知で次の送信を誤って完了させないようにコアを閉じます。`recover()` は新しいコアを作り、チャネル・PMK・登録相手・LMKを復元します。鍵は登録時のコピーを保持するため、呼び出し側が元のバッファを再利用しても復旧設定は変わりません。Wi-Fiの所有関係も維持します。
+タイムアウト後は、遅延した完了通知で次の送信を誤って完了させないようにコアを閉じます。`recover()` は新しいコアを作り、チャネル・PMK・登録相手・LMKを復元します。Wi-Fiの所有関係も維持します。
 
 ```js
 const radio = new ESPNow({
@@ -192,7 +190,7 @@ const radio = new ESPNow({
 });
 ```
 
-`recover()` は失敗した送信を再投入しません。相手で実行済みの可能性があるためです。復旧に失敗した場合は例外となり、faultedのままなので、後で再試行するかcloseできます。明示的なclose後はrecoverできません。自動登録のブロードキャスト相手は復旧時に再作成します。
+`recover()` は失敗した送信を再投入しません。相手で実行済みの可能性があるためです。復旧に失敗した場合は例外となり、faultedのままなので、後で再試行するかcloseできます。明示的なclose後はrecoverできません。
 
 `espnow/core` は低水準APIのためタイムアウト・自動復旧を持ちません。コアを直接使う場合は、アプリ側でタイムアウト時にcloseし、新規インスタンスへ相手を再登録してください。JSが長時間停止している間はタイマーも実行できないため、sendTimeoutは厳密な実時間の期限ではありません。
 
@@ -206,7 +204,6 @@ const radio = new ESPNow({
 - interfaceはsta（既定）またはapです。対象インターフェースの有効化、AP作成、接続・スキャン・省電力との調整はアプリが担当します。
 - pmkと相手ごとのlmkは16バイトのByte Bufferです。PMK未指定時はESP-IDFの既定値を使います。暗号化通信は相互に同じLMKで相手を登録してください。ブロードキャストの暗号化はできません。broadcastは認証済みを意味しません。
 - 相手の登録上限はESP-IDF・sdkconfigに従います。送信中やラッパーの待機中に相手の登録を変更すると送信結果に影響します。
-- 通常のAPIの実装は `modules/espnow.ts`、低水準APIの実装は `modules/core/core.ts` と `modules/core/core.c` です。公開型もTypeScriptの実装からexportしており、mcconfigがTypeScriptをコンパイルします。
 
 ## 画面付きの送信・受信サンプル
 
@@ -258,6 +255,6 @@ M5Stack CoreS3など、320×240以上の画面を持つESP32端末を2台用意�
 
 ## 検証と参照
 
-リポジトリのルートから `node --test tests/*.test.mjs` で、TypeScriptをコンパイルし、偽のネイティブ・Wi-Fi・Piu環境で検証します。`tsc` とホストのCコンパイラー（`cc`、AddressSanitizer/UndefinedBehaviorSanitizer対応）がPATHに必要です。送信完了・ACKの紛失、重複、待機中の値の置き換え、復旧、ネイティブの受信上限と破棄数、close時の寿命も検証します。ネイティブテストは実装のCコールバック部分をホスト用スタブと組み合わせて実行します。無線や実際の描画を検証するものではありません。
+リポジトリのルートから `node --test tests/*.test.mjs` で、TypeScriptをコンパイルし、偽のネイティブ・Wi-Fi・Piu環境で検証します。`tsc` とホストのCコンパイラー（`cc`、AddressSanitizer/UndefinedBehaviorSanitizer対応）がPATHに必要です。無線や実際の描画を検証するものではありません。
 
-IMUボール同期の使い方と形式ごとのメッセージ構造は [IMU同期サンプルのREADME](../examples/imu-sync/README.md) を参照してください。量子化と復元の共通処理は [protocol.ts](../examples/imu-sync/shared/protocol.ts) にあります。
+IMUボール同期の使い方と形式ごとのメッセージ構造は [IMU同期サンプルのREADME](../examples/imu-sync/README.md) を参照してください。

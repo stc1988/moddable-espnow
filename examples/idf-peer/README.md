@@ -4,18 +4,6 @@ ESP-IDF v6.1の `examples/wifi/espnow` を、`espnow/core` で確認するため
 
 移植元はEspressifの [espnow_example_main.c](https://github.com/espressif/esp-idf/blob/v6.1/examples/wifi/espnow/main/espnow_example_main.c) と [espnow_example.h](https://github.com/espressif/esp-idf/blob/v6.1/examples/wifi/espnow/main/espnow_example.h) です。元のサンプルと同じPublic Domain / CC0の条件で提供します。
 
-## 確認する範囲
-
-| 確認項目               | 動作                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| ブロードキャスト送受信 | 自分のmagic値と受信状態を通知する                                                  |
-| バイナリ形式とCRC      | IDFの10バイトヘッダー、リトルエンディアン、CRC16を使用する                         |
-| 相手の登録             | 最初の有効なブロードキャストの送信元を、LMK付きで登録する                          |
-| 宛先の切り替え         | 相手のstateが1になったら、magic値が大きい側がユニキャストを送る                    |
-| 暗号化ユニキャスト     | 共通のPMK・LMKで通信し、受信側はブロードキャスト送信を止める                       |
-| coreの送信制限         | ブロードキャスト送信中に切り替え条件を満たしても、onSentまで次のwriteを待つ        |
-| 終了処理               | 送信回数到達・write失敗・完了通知待ちタイムアウトでタイマー、core、Wi-Fiを終了する |
-
 同じアプリを書き込んだ2台、または本アプリ1台とIDF公式サンプル1台で確認できます。公式サンプルとの無線相互通信は実機での確認が必要です。既存のJSON PING/PONGやIMU同期サンプルとは通信形式が異なります。
 
 ## 設定
@@ -66,7 +54,7 @@ TX MAC to=aa:bb:cc:dd:ee:ff success=true
 
 IDF側は `examples/wifi/espnow` を使い、menuconfigでStation、同じチャネル・PMK・LMKを設定します。Long RangeとESP-NOW Power Saveは無効にします。IDF側の手順は [公式README](https://github.com/espressif/esp-idf/blob/v6.1/examples/wifi/espnow/README.md) を参照してください。
 
-本サンプルの `protocol.ts` はIDFのpacked構造体に合わせ、type、state、16ビット連番、CRC16、32ビットmagicの順で送ります。CRCはSDKの `CRC16(0x1021, 0, true, true, 0xFFFF)` で計算します。CRC領域はゼロ2バイトに置き換えて分割計算するため、受信バッファを書き換えたりコピーしたりしません。CRCインスタンスは相手発見から送信終了まで再利用し、停止時にcloseします。SDKのCRC16は512バイトの検索テーブルと管理領域を使用します。10バイトを超えるpayloadはIDFのランダム値の代わりに0で埋めます。IDF側はpayloadの内容を解釈しません。
+本サンプルの `protocol.ts` はIDFのpacked構造体に合わせ、type、state、16ビット連番、CRC16、32ビットmagicの順で送ります。CRCはSDKの `CRC16(0x1021, 0, true, true, 0xFFFF)` で計算します。10バイトを超えるpayloadはIDFのランダム値の代わりに0で埋めます。IDF側はpayloadの内容を解釈しません。
 
 IDF側のmagicは起動時に決まるため、両側のログでどちらがユニキャスト送信側になったか確認します。相手を固定するため、本移植例では有効な相手を1台だけ登録し、他の送信元を無視します。知らない相手を自動登録するこの方式は、隔離した2台での診断用です。
 
@@ -74,7 +62,7 @@ IDF側のmagicは起動時に決まるため、両側のログでどちらがユ
 
 公式サンプル同様、アプリ層ACK、再送、重複排除はありません。CRCはデータの検査であり認証ではなく、MAC成功も相手アプリの処理完了を保証しません。命令の信頼性を確認する場合は別レイヤーの `espnow/reliable` を使います。
 
-Long Range、省電力の受信ウィンドウ、AP接続との共存、SoftAPの初期化はこの例の対象外です。coreのAPIは追加・変更していません。復旧は自動で行わず、送信完了通知が失われたら停止して両端末を再起動します。
+Long Range、省電力の受信ウィンドウ、AP接続との共存、SoftAPの初期化はこの例の対象外です。復旧は自動で行わず、送信完了通知が失われたら停止して両端末を再起動します。
 
 ## ホスト上の検証
 

@@ -1,27 +1,10 @@
 # ESP-NOWの設計・運用ガイド
 
-この文書は`espnow/core` を保守するときの設計上の制約と、アプリを作るときの判断基準をまとめたものです。実装済みのガードレールと利用側への推奨事項を分けて記載します。API、既定値、通信形式の詳細は [README](./README.md) を参照してください。
+この文書は`espnow/core` を保守するときの設計上の制約と、アプリを作るときの判断基準をまとめたものです。API、既定値、通信形式の詳細は [README](./README.md) を参照してください。
 
 ESP-NOWの送信順序、無線チャネル、到達確認に関する制約はCでもJavaScriptでも共通です。一方、ESP-IDFのコールバックはWi-Fiタスクで動き、このモジュールの公開コールバックは通知を経由してXS側で動きます。この実行場所の違いを前提に設計します。
 
 ## core側の観点
-
-### 実装済みのガードレール
-
-ここでいうcoreは `core/core.ts` と `core/core.c` です。通常の `espnow` ラッパーや追加レイヤーの `espnow/reliable` の機能は含みません。
-
-| 項目                   | coreの動作                                                                           | 保証の範囲・利用側で対応すること                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 送信の直列化           | 同時に受け付ける送信は1件。完了通知まで次のwriteを拒否                               | onSentを受けて次を送る。待機キューや通知待ちのタイムアウトはcoreにない                                          |
-| コールバックの実行場所 | C側で必要な受信データ・メタデータをコピーし、XS側へ通知                              | JS側の重い同期処理によるイベント処理の遅延は防がない                                                            |
-| 受信負荷               | C側の通知待ちとJS側の未読パケットを合わせてreceiveQueueLength件まで受け入れる        | 上限を超える新着パケットはコピー・通知の確保・ArrayBufferの生成前に破棄。read後にアプリが蓄積するデータは対象外 |
-| 負荷の観測             | infoで受信待機数、受信破棄数、送信通知破棄数を公開                                   | 無線上の全損失を数えるものではない。カウンターは再初期化でリセット                                              |
-| 引数の検証             | Byte Buffer、MACの形式、鍵の16バイト長、チャネル値、自機の送信長上限を検証           | payloadの意味、送信者の権限、相手の受信上限は検証しない                                                         |
-| チャネル変更           | AP接続中のconfigureによる変更を拒否                                                  | 相手とのチャネルの一致、APの切り替え・スキャン・省電力との調整はアプリが管理                                    |
-| 暗号鍵                 | PMK・LMKの設定を提供し、ブロードキャストへのLMK指定を拒否。getPeerからLMKを返さない  | 鍵の生成・配布・保管・更新や、PMK未指定時の既定値の扱いはアプリが決める                                         |
-| 終了と寿命             | closeを複数回呼べる。close後の公開通知を止め、通知待ちのネイティブデータの寿命を管理 | Wi-Fiはcoreが所有しない。アプリがcoreを閉じてからWi-Fiを閉じる                                                  |
-
-writeの正常終了はESP-IDFが送信を受け付けたことを示し、onSentのsuccessはMAC送信結果を示します。相手アプリの受信・検証・処理完了を意味しません。ブロードキャストのMAC成功からはどの相手が受信したかも判断できません。
 
 ### coreを変更するときに守ること
 
@@ -96,4 +79,4 @@ coreを変更したときは正常系に加え、受信上限、通知の確保�
 
 ESP-NOW固有の仕様は使用するESP-IDF・チップの公式資料で確認してください。このガイドでは [ESP-IDF v6.1 / ESP32 ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/api-reference/network/esp_now.html) の送信・受信、チャネル、暗号化、初期化順序を参照しています。対応する最大長や登録上限がすべてのSDK・端末で同じ値だと仮定しないでください。
 
-このモジュールのガードレールは [core.ts](../modules/core/core.ts) と [core.c](../modules/core/core.c) に実装されています。通常のラッパーのキューと復旧は [espnow.ts](../modules/espnow.ts)、命令のACK・再送・重複排除は [reliable/reliable.ts](../modules/reliable/reliable.ts) にあります。SDK側では `guides/callbacks`、`guides/binary`、`guides/wifi` と `documentation/xs/XS in C.md` のメモリ安全性を参照します。SDKのGuideにESP-NOW専用の項目はないため、一般のECMA-419 I/Oの慣例と、この独自APIの保証は区別してください。
+coreの実装は [core.ts](../modules/core/core.ts) と [core.c](../modules/core/core.c) を参照してください。通常のラッパーのキューと復旧は [espnow.ts](../modules/espnow.ts)、命令のACK・再送・重複排除は [reliable/reliable.ts](../modules/reliable/reliable.ts) にあります。SDK側では `guides/callbacks`、`guides/binary`、`guides/wifi` と `documentation/xs/XS in C.md` のメモリ安全性を参照します。SDKのGuideにESP-NOW専用の項目はないため、一般のECMA-419 I/Oの慣例と、この独自APIの保証は区別してください。

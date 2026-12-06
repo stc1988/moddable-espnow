@@ -12,16 +12,6 @@
 
 Use `espnow` for most applications. Use `espnow/core` when the application needs to manage Wi-Fi and send scheduling directly. These are project-specific APIs inspired by Moddable's I/O patterns.
 
-## Features
-
-- Broadcast and unicast transmission using Byte Buffers
-- Receive events with sender MAC, destination, RSSI, and channel
-- Promise-based send queue with configurable limits and timeout
-- Replacement of queued updates with `sendLatest()`
-- Peer registration and 16-byte PMK/LMK configuration
-- Explicit recovery after a send completion timeout
-- TypeScript implementations and exported public types
-
 ## Setup
 
 ### 1) Prepare the SDK

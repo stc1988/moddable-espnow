@@ -33,19 +33,11 @@ JSON、CBOR、MessagePackのコーデックを使うために、CDDLやコード
 
 CDDLでメッセージを定義することもできますが、このリポジトリの`cbor`モジュールはCDDLの読み込みや型・検証コードの生成を提供していません。CDDLを使う場合はアプリ側で解析・生成の手順を用意し、codecにはそのアプリのメッセージを渡します。CDRでは`createCodec()`にフィールドの型と並びを指定します。
 
-[IMU同期サンプルのデータ定義](../../examples/imu-sync/SCHEMA-WORKFLOW.md)は、CDDLを使うアプリ側の実装例です。`cddlparser`で構文を解析し、サンプル専用の`schema-model.mjs`と`generate.mjs`で型・検証コードなどを生成します。生成対象は`imu-v1`と6つの整数フィールドに限られ、他のアプリのCDDLをそのまま処理する汎用の生成ツールではありません。加速度や座標と通信整数の変換は、サンプル内の通常のアプリ関数で実装しています。
+[IMU同期サンプルのデータ定義](../../examples/imu-sync/SCHEMA-WORKFLOW.md)に、CDDLを使うアプリ側の更新手順と生成ツールの制約をまとめています。
 
 ## 共通の送受信例
 
 アプリの `main.ts` はprotocolを呼び出し、protocolがcodecを呼び出します。次の3ファイルを同じディレクトリに置く例では、JSONを使います。
-
-| ファイル      | 組み合わせ方                                              |
-| ------------- | --------------------------------------------------------- |
-| `codec.ts`    | 利用するコーデックを選ぶ                                  |
-| `protocol.ts` | `codec.ts` をimportし、アプリのメッセージを変換・検証する |
-| `main.ts`     | `protocol.ts` とESPNowをimportし、メッセージを送受信する  |
-
-送信は `main → protocol.encode → codec.encode → radio.send`、受信は `onReceive → protocol.decode → codec.decode → メッセージの検証 → アプリの処理` の順です。
 
 ### codec.ts：形式の選択
 
@@ -56,8 +48,6 @@ export { encode, decode } from "json";
 CBORやCDRを選ぶ場合は、後述の各節にある内容にこのファイルを置き換え、対応するmanifestを追加します。この例の `main.ts` と `protocol.ts` は共通で使えます。送受信で同じ形式とメッセージ定義を共有してください。
 
 ### protocol.ts：メッセージの変換と検証
-
-この例では `version` を1、`sequence` をuint16の範囲、`value` をint16の範囲に限定します。これらはこのサンプルのメッセージ定義です。
 
 ```ts
 import * as codec from "sample-codec";
@@ -104,11 +94,9 @@ export const protocol = {
 };
 ```
 
-不正な受信データを無視する方針は、このprotocolで決めています。診断が必要なアプリでは、形式の不正や未対応のバージョンを区別して記録することもできます。`isMessage` は `unknown` の値の構造と値の範囲を検証し、型を `SampleMessage` に絞り込みます。`version: 1` のような型の指定だけでは、受信データの実行時の検証はできません。
+不正な受信データを無視する方針は、このprotocolで決めています。診断が必要なアプリでは、形式の不正や未対応のバージョンを区別して記録することもできます。
 
 ### main.ts：アプリからの利用
-
-アプリは受信したメッセージを扱い、送信するメッセージをprotocolに渡します。codecの呼び出しと受信データの検証は `protocol.ts` にまとめています。
 
 ```ts
 import ESPNow from "espnow";
@@ -161,7 +149,7 @@ void sendSample();
 
 ## JSON
 
-組み込みの `JSON.stringify()` と `JSON.parse()` でJavaScriptの値とJSON文字列を相互に変換します。JSON文字列とUTF-8のバイト列の変換には、Moddableの `ArrayBuffer.fromString()` と `String.fromArrayBuffer()` を使います。外部コンポーネントなしで利用できます。
+JSONで表現できる値をUTF-8のバイト列に変換します。外部コンポーネントなしで利用できます。
 
 `espnow` と `json` が含まれるリポジトリルートの `manifest.json` を使います。共通の送受信例の `codec.ts` を次の内容にします。
 
@@ -225,9 +213,7 @@ export { encode, decode } from "messagepack";
 ### MPackによるNative版
 
 `messagepack/mpack` はMPack v1.1.1を使うXS Native実装です。JS版と同じ
-`encode`／`decode` APIと数値表現・検証方針を持ちます。配列・マップの走査と
-MessagePackの読み書きをCで行い、文字列変換とJSオブジェクトの検証にはJSの
-ヘルパーを使います。MPackのCソースは同梱しており、IDF componentの取得は不要です。
+`encode`／`decode` APIと数値表現・検証方針を持ちます。MPackのCソースは同梱しており、IDF componentの取得は不要です。
 
 ```json
 {
@@ -240,7 +226,7 @@ export { encode, decode } from "messagepack/mpack";
 ```
 
 JS版とNative版は別名なので、同じアプリに両方をincludeして比較できます。
-既存の `messagepack` importの実装は変更しません。Native版の検証済み環境と
+Native版の検証済み環境と
 計測から分かったことは[性能と選択](PERFORMANCE.md)、再計測の入口は[比較ベンチマーク](../../examples/codec-bench/messagepack-compare/README.md)を参照してください。
 
 MPackはMITライセンスです。同梱ソースの著作権表示と
@@ -252,9 +238,9 @@ MPackはMITライセンスです。同梱ソースの著作権表示と
 
 Moddable XS向けのMicro CDR v2.0.2によるnativeコーデックです。送信は4バイトのカプセル化ヘッダー付きCDR_LE（XCDR1 PLAIN_CDR）、受信はCDR_LE／CDR_BEです。XCDR2、parameter-list、DDSの型探索は対象外です。
 
-Micro CDRのCソースはコミットを固定して同梱しており、ビルド時のダウンロードは不要です。スキーマの走査と読み書きはCで行い、UTF-8変換などにはJSヘルパーを使います。[同梱物・ビルド方法](cdr/README.md)、[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
+Micro CDRのCソースはコミットを固定して同梱しており、ビルド時のダウンロードは不要です。[同梱物・ビルド方法](cdr/README.md)、[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
 
-アプリのmanifestで `modules/codec/cdr` をincludeします。従来の数値スキーマと `createCodec()`／`encode()`／`decode()`／`tryDecode()` は引き続き利用でき、既存7型の出力バイト列も維持します。
+アプリのmanifestで `modules/codec/cdr` をincludeします。
 
 ```ts
 import { createCodec } from "cdr";

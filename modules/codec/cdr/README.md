@@ -3,16 +3,7 @@
 `cdr` uses eProsima Micro CDR v2.0.2, pinned to commit
 `99672492c5ef9fc378a8835b0bce9b2f7fa41306`.
 The upstream files under `vendor/microcdr` are unmodified. `UPSTREAM.json` records
-their SHA-256 hashes. `microcdr-includes.h` is a local XS include-directory marker,
-not an upstream file. `microcdr-config/ucdr/config.h` supplies the equivalent of
-upstream's generated config, including compiler-detected machine endianness.
-
-`microcdr-build.c` compiles the five upstream C files together. `cdr.c` owns the XS
-binding and native schema plan; `cdr.ts` validates and snapshots schemas, infers
-TypeScript types, converts UTF-8, and exposes the public API. Native buffers are
-released on success and exceptions. Decode snapshots input before JS allocations;
-native plans keep field names in a GC-managed array through a host mark hook.
-Every read is bounds-checked before calling Micro CDR, including length prefixes.
+their SHA-256 hashes.
 
 For Moddable, include this directory's `manifest.json`. It compiles the vendored
 sources directly on ESP32 and the desktop simulator, like the MPack integration.
