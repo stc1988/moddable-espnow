@@ -104,7 +104,7 @@ const metadata = {
             "schema-model.mjs",
             "shared/schema.ts",
             "shared/protocol.ts",
-            "shared/array.ts",
+            "shared/array-protocol.ts",
             "cbor/packet.ts",
             "cbor/protocol.ts",
             "cbor-numbers/protocol.ts",

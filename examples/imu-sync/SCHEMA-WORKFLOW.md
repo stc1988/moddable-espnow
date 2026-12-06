@@ -23,6 +23,8 @@ npm run typecheck
 PATH="$PWD/node_modules/.bin:$PATH" node --test examples/imu-sync/tests/*.test.mjs
 ```
 
+配列形式のメッセージに共通するヘッダーの付与、受信時のバージョン・値域検証、状態の復元は[shared/array-protocol.ts](shared/array-protocol.ts)が担当する。各形式の`protocol.ts`がこの処理と汎用codecを組み合わせる。CDRは自身の`protocol.ts`でヘッダーと値域を検証する。
+
 生成物はCDDLと一緒にコミットし、直接編集しない。`npm run check:imu-schema`は生成物を変更せず、CDDLと生成物が一致するかを確認する。この検証は型チェックからも呼び出す。生成には開発依存の`cddlparser`とBiomeを使うため、先に`npm ci`で環境を準備する。端末にはCDDLやこれらのライブラリを含めない。
 
 CDDLは配列の並び、各フィールドの整数範囲、識別子、バージョンを定める。`kind:`と`version:`は配列要素の説明用ラベルで、送信バイト列には含まれない。通常のCDDLコメントに独自の機能は持たせない。生成するものは`Fields`タプル、整数範囲、ヘッダー定数、範囲検証、CDRのフィールド型配列、最短整数表現に基づくペイロードのサイズ範囲と仕様表である。

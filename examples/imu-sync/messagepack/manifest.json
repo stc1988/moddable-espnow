@@ -2,6 +2,6 @@
   "include": ["../shared", "../../../modules/codec/messagepack"],
   "modules": {
     "imu-sync/protocol": "./protocol",
-    "imu-sync/array": "../shared/array"
+    "imu-sync/array-protocol": "../shared/array-protocol"
   }
 }

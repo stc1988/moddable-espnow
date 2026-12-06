@@ -1,3 +1,4 @@
+// IMU array messages: headers, version and field validation, and Snapshot restoration.
 import type { Fields, Snapshot } from "imu-sync";
 import { snapshotFromFields } from "imu-sync";
 import {
@@ -34,7 +35,7 @@ function reader(
   };
 }
 
-export function createArrayCodec(
+export function createArrayProtocol(
   encodeMessage: (message: Message) => ArrayBuffer,
   decodeMessage: (buffer: ArrayBuffer) => unknown,
   acceptNumeric = false,
@@ -48,7 +49,7 @@ export function createArrayCodec(
 }
 
 // Numeric CBOR is opt-in for sending. Both CBOR receivers accept v1 and v2.
-export function createNumericArrayCodec(
+export function createNumericArrayProtocol(
   encodeMessage: (message: readonly number[]) => ArrayBuffer,
   decodeMessage: (buffer: ArrayBuffer) => unknown,
 ) {

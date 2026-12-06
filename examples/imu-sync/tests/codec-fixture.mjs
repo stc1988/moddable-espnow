@@ -95,7 +95,7 @@ const packetURL = asModule(
   ),
 );
 const arrayURL = asModule(
-  (await read("../shared/array.ts"))
+  (await read("../shared/array-protocol.ts"))
     .replaceAll('from "imu-sync/schema"', `from "${schemaURL}"`)
     .replaceAll('from "imu-sync"', `from "${sharedProtocolURL}"`),
 );
@@ -111,7 +111,7 @@ for (const [name, moduleURL] of Object.entries(moduleURLs)) {
     .replaceAll('from "imu-sync/schema"', `from "${schemaURL}"`)
     .replace('from "imu-sync/cbor-packet"', `from "${packetURL}"`)
     .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)
-    .replace('from "imu-sync/array"', `from "${arrayURL}"`);
+    .replace('from "imu-sync/array-protocol"', `from "${arrayURL}"`);
   protocolURLs[name] = asModule(source);
   codecs[name] = await import(protocolURLs[name]);
 }
