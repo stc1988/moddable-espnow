@@ -115,41 +115,6 @@ void xs_espnow_cbor_encode(xsMachine *the)
 	free(output);
 }
 
-/* Explicit numeric-array API: read each element once; reject non-numbers. */
-void xs_espnow_cbor_encode_numbers(xsMachine *the)
-{
-	xsmcVars(1);
-	const xsIntegerValue length = xsmcToInteger(xsArg(1));
-	Output *output = calloc(1, sizeof(Output));
-	if (!output)
-		xsUnknownError("Cannot allocate CBOR encoder");
-
-	xsTry {
-		CborEncoder encoder, child;
-		cbor_encoder_init_writer(&encoder, append, output);
-		CborError error = cbor_encoder_create_array(&encoder, &child, length);
-		for (xsIntegerValue i = 0; !error && i < length; i++) {
-			xsmcGetIndex(xsVar(0), xsArg(0), i);
-			const xsType type = xsmcTypeOf(xsVar(0));
-			if ((type != xsIntegerType) && (type != xsNumberType))
-				xsTypeError("Expected a numeric array");
-			error = encodeScalar(the, &child);
-		}
-		if (!error)
-			error = cbor_encoder_close_container(&encoder, &child);
-		if (error)
-			xsRangeError("Cannot encode CBOR numeric array");
-		xsmcSetArrayBuffer(xsResult, output->data, output->size);
-	}
-	xsCatch {
-		free(output->data);
-		free(output);
-		xsThrow(xsException);
-	}
-	free(output->data);
-	free(output);
-}
-
 static void check(xsMachine *the, CborError error)
 {
 	if (error)

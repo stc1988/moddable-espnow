@@ -33,7 +33,7 @@ JSON、CBOR、MessagePackのコーデックを使うために、CDDLやコード
 
 CDDLでメッセージを定義することもできますが、このリポジトリの`cbor`モジュールはCDDLの読み込みや型・検証コードの生成を提供していません。CDDLを使う場合はアプリ側で解析・生成の手順を用意し、codecにはそのアプリのメッセージを渡します。CDRでは`createCodec()`または`createArrayCodec()`にフィールドの型と並びを指定します。
 
-[IMU同期サンプルのデータ定義](../../examples/imu-sync/SCHEMA-WORKFLOW.md)は、CDDLを使うアプリ側の実装例です。`cddlparser`で構文を解析し、サンプル専用の`schema-model.mjs`と`generate.mjs`で型・検証コードなどを生成します。生成対象は`imu-v1`／`imu-v2`と6つの整数フィールドに限られ、他のアプリのCDDLをそのまま処理する汎用の生成ツールではありません。加速度や座標と通信整数の変換は、サンプル内の通常のアプリ関数で実装しています。
+[IMU同期サンプルのデータ定義](../../examples/imu-sync/SCHEMA-WORKFLOW.md)は、CDDLを使うアプリ側の実装例です。`cddlparser`で構文を解析し、サンプル専用の`schema-model.mjs`と`generate.mjs`で型・検証コードなどを生成します。生成対象は`imu-v1`と6つの整数フィールドに限られ、他のアプリのCDDLをそのまま処理する汎用の生成ツールではありません。加速度や座標と通信整数の変換は、サンプル内の通常のアプリ関数で実装しています。
 
 ## 共通の送受信例
 
@@ -195,19 +195,6 @@ export { encode, decode } from "cbor";
 - `decode(bytes)` は `ArrayBuffer`、`SharedArrayBuffer`、またはビューを受け取り、JavaScriptの値を1つ返します。CBORのバイト文字列は `ArrayBuffer` に、マップはプレーンオブジェクトに変換します。マップには重複のない文字列キーが必要です。
 - 安全な整数はCBORの整数にエンコードします。それ以外の有限数は値を正確に保持できる場合にfloat32を使い、その他はfloat64を使います。負のゼロの符号は保持します。デコード時はfloat16、float32、float64を受け付け、JavaScriptの安全な整数範囲を超えるCBOR整数は拒否します。従来のfloat64出力とバイト列が異なる場合がありますが、数値の精度は維持します。
 - ネストは最大16階層です。循環参照、CBORタグ、上記以外の単純値、長さ未定のテキスト文字列は対象外です。不正なUTF-8、途中で切れた入力、末尾の余分なデータは例外になります。
-
-数値だけの通常の配列には専用の `encodeNumbers(values: readonly number[])` を使えます。JS側の中間トークン配列を作らず、C側で各要素を1回ずつ読みます。非数値、疎配列の穴、型付き配列は拒否します。出力は同じ値を `encode()` に渡した場合と同じCBOR配列で、通常の `decode()` で復元できます。
-
-```ts
-import { encodeNumbers, decode } from "cbor";
-
-const data = encodeNumbers([123, -10, Math.fround(1.2345)]);
-const values = decode(data);
-```
-
-IMU-syncの `"imu"` のような文字列識別子を含む配列には、汎用の `encode()` を使います。
-
-[IMU-syncの数値CBOR比較アプリ](../../examples/imu-sync/cbor-numbers)は識別子を数値にしたv2配列を`encodeNumbers()`で送ります。v1/v2はIMU同期サンプルのメッセージ定義のバージョンです。従来の文字列識別子を使うv1とは送信形式が異なります。更新したCBOR receiverは両方を受け付けますが、更新前のreceiverはv2に対応しません。[移行・計測の手順](../../examples/imu-sync/PERFORMANCE.md)を確認してください。
 
 ## MessagePack
 

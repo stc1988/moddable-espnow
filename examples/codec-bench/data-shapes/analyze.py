@@ -51,7 +51,7 @@ metadata['runs']=all_runs
 metadata['summary']=[]
 for run in all_runs:
  if not run['completed'] or run['stops']: raise SystemExit(f"Incomplete run: {run['codec']}")
- for case in (('imu-packet',) if run['codec'] in ('imu-cbor','imu-cbor-numbers') else ('integer6','float6','integer48')):
+ for case in (('imu-packet',) if run['codec'] == 'imu-cbor' else ('integer6','float6','integer48')):
   val=next(x for x in run['bench'] if x['event']=='validated' and x['case']==case)
   en=next(x for x in run['bench'] if x['event']=='result' and x['case']==case and x['direction']=='encode')
   de=next(x for x in run['bench'] if x['event']=='result' and x['case']==case and x['direction']=='decode')
@@ -63,6 +63,6 @@ if len(sys.argv)>2:
  for key in ('target','build','sdk_commit','protocol_version'):
   if metadata.get(key)!=baseline.get(key): print('Condition differs:',key,baseline.get(key),'->',metadata.get(key))
  for s in metadata['summary']:
-  old=next((x for x in baseline['summary'] if (x['codec'],x['case'])==({'cbor-numbers':'cbor','cdr-array':'cdr'}.get(s['codec'],s['codec']),s['case'])),None)
+  old=next((x for x in baseline['summary'] if (x['codec'],x['case'])==({'cdr-array':'cdr'}.get(s['codec'],s['codec']),s['case'])),None)
   if old:
    print(s['case'],s['codec'],{k:f"{(s[k]/old[k]-1)*100:+.2f}%" for k in ('encode_us_per_record','decode_us_per_record','size_mean_bytes')})

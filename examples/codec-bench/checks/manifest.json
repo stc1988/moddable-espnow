@@ -14,7 +14,6 @@
     "imu-sync/schema": "../../imu-sync/shared/schema",
     "imu-sync/array-protocol": "../../imu-sync/shared/array-protocol",
     "imu-sync/cbor-packet": "../../imu-sync/cbor/packet",
-    "imu-sync/cbor-v1": "../../imu-sync/cbor/protocol",
-    "imu-sync/cbor-v2": "../../imu-sync/cbor-numbers/protocol"
+    "imu-sync/cbor-v1": "../../imu-sync/cbor/protocol"
   }
 }

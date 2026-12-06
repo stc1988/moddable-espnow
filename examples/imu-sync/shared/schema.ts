@@ -17,8 +17,6 @@ export const FIELD_RANGES = [
 ] as const;
 export const KIND = "imu";
 export const VERSION = 1;
-export const NUMERIC_KIND = 0;
-export const NUMERIC_VERSION = 2;
 export const CDR_FIELD_TYPES = [
   "uint16",
   "int16",
@@ -29,8 +27,6 @@ export const CDR_FIELD_TYPES = [
 ] as const;
 export const CBOR_MIN_BYTES = 12;
 export const CBOR_MAX_BYTES = 24;
-export const NUMERIC_CBOR_MIN_BYTES = 9;
-export const NUMERIC_CBOR_MAX_BYTES = 21;
 
 function inRange(value: unknown, min: number, max: number): value is number {
   return (

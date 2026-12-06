@@ -9,11 +9,10 @@ import {
   sharedProtocolURL,
 } from "../../imu-sync/tests/codec-fixture.mjs";
 
-test("full-packet bench completes both variants and analyzer reads its results", async () => {
+test("full-packet bench completes CBOR and analyzer reads its results", async () => {
   const directory = await mkdtemp(join(tmpdir(), "espnow-imu-bench-"));
-  const results = [];
   try {
-    for (const codec of ["cbor", "cbor-numbers"]) {
+    for (const codec of ["cbor"]) {
       let time = 0;
       const timers = new Set();
       const lines = [];
@@ -76,7 +75,6 @@ test("full-packet bench completes both variants and analyzer reads its results",
       assert.equal(bench[0].samples, 32);
       assert.equal(bench[1].direction, "encode");
       assert.equal(bench[2].direction, "decode");
-      results.push(bench[0]);
       const rows = lines.map((line, ms) => ({
         ms,
         type: "stdout",
@@ -92,7 +90,6 @@ test("full-packet bench completes both variants and analyzer reads its results",
         `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`,
       );
     }
-    assert.equal(results[0].size_mean - results[1].size_mean, 3);
     await writeFile(
       join(directory, "run-metadata.json"),
       '{"synthetic_test":true}',
@@ -108,7 +105,7 @@ test("full-packet bench completes both variants and analyzer reads its results",
     const analyzed = JSON.parse(
       await readFile(join(directory, "comparison.json"), "utf8"),
     );
-    assert.equal(analyzed.summary.length, 2);
+    assert.equal(analyzed.summary.length, 1);
     assert.ok(analyzed.summary.every((row) => row.case === "imu-packet"));
   } finally {
     delete globalThis.IMUBenchTime;

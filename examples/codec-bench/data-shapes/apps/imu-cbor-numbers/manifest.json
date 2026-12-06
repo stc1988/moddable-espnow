@@ -1,9 +1,0 @@
-{
-  "build": {
-    "NAME": "espnow-characteristics-imu-cbor-numbers"
-  },
-  "include": ["../../../imu-packet"],
-  "modules": {
-    "imu-bench/protocol": "../../../../imu-sync/cbor-numbers/protocol"
-  }
-}

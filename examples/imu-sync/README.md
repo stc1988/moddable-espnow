@@ -7,7 +7,6 @@
 | 形式        | 送信アプリ                               | 受信アプリ                                   |
 | ----------- | ---------------------------------------- | -------------------------------------------- |
 | CBOR        | [cbor/sender](cbor/sender)               | [cbor/receiver](cbor/receiver)               |
-| CBOR数値配列（比較用） | [cbor-numbers/sender](cbor-numbers/sender) | [cbor-numbers/receiver](cbor-numbers/receiver) |
 | CDR         | [cdr/sender](cdr/sender)                 | [cdr/receiver](cdr/receiver)                 |
 | JSON        | [json/sender](json/sender)               | [json/receiver](json/receiver)               |
 | MessagePack | [messagepack/sender](messagepack/sender) | [messagepack/receiver](messagepack/receiver) |
@@ -35,7 +34,7 @@ CoreS3のBMI270は `device.sensor.IMU` がm/s²で返すため、そのまま利
 
 senderが物理演算を行い、加速度XYZ・連番・正規化したボール座標を送ります。sender自身も送信時と同じ量子化された値を描画します。receiverは受信した位置を表示するため、欠落による積分誤差が蓄積しません。無線・描画の遅延による短い時間差はあります。
 
-無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor) v1が12〜24バイト、CBOR数値配列のv2が9〜21バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
+無線ヘッダーを除く送信ペイロードは [CDR](../../modules/codec/README.md#cdr) が固定18バイト、[CBOR](../../modules/codec/README.md#cbor)が12〜24バイトです。CBORアプリの初回ビルドでは ESP Component Registry から依存コンポーネントを取得します。起動ログには、そのアプリが使うコーデックが表示されます。
 
 各形式のペイロード変換は、その形式のディレクトリにある `protocol.ts` が担当します。このサンプルの通信構造の正本は [schema.cddl](schema.cddl) です。開発時に`cddlparser`で解析し、サンプル専用の生成処理で通信用の型・範囲検証・CDRのフィールド型・CBORサイズ上限・[仕様表](SCHEMA.md)を生成します。
 
@@ -57,14 +56,6 @@ senderが物理演算を行い、加速度XYZ・連番・正規化したボー�
 | `bx`, `by`       | 0〜65535 の整数。65535 で割ると画面内の正規化座標                   |
 
 たとえば `["imu", 1, 0, 0, -1, 1024, 0, 65535]` は16進で `88 63 69 6d 75 01 00 00 20 19 04 00 00 19 ff ff` です。別言語の CBOR ライブラリでも、同じ配列を符号化すれば送受信できます。旧16バイト形式の端末とは互換性がないため、sender と receiver の両方を更新してください。
-
-数値配列の比較用アプリは識別子0・バージョン2の次の配列を`encodeNumbers()`で送ります。同じフィールド値のv1より3バイト小さく、文字列と中間トークン配列の生成を省きます。
-
-```text
-[0, 2, sequence, ax, ay, az, bx, by]
-```
-
-上の例をv2で表すと `88 00 02 00 00 20 19 04 00 00 19 ff ff` です。今回更新した両CBOR receiverはv1とv2を受け付けます。更新前のreceiverはv2を受け付けないので、先にreceiverを更新し、その後に送信形式を切り替えてください。`cbor/sender`は従来どおりv1を送ります。速度の比較に基づく採否は実パケットの比較計測後に決めます。
 
 ### CDR ペイロード
 

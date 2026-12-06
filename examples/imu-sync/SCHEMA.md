@@ -10,8 +10,6 @@
 | 4 | bx | uint16 | 0〜65535 |
 | 5 | by | uint16 | 0〜65535 |
 
-CBOR v1 / JSON / MessagePack: `["imu", 1, sequence, ax, ay, az, bx, by]`。
-
-CBOR v2: `[0, 2, sequence, ax, ay, az, bx, by]`。
+CBOR / JSON / MessagePack: `["imu", 1, sequence, ax, ay, az, bx, by]`。
 
 受信時は全フィールドが整数で範囲内にあることを検証し、範囲外を補正しない。アプリの単位・倍率・飽和処理は[shared/protocol.ts](shared/protocol.ts)で、CDRの識別子は[cdr/protocol.ts](cdr/protocol.ts)で定義する。

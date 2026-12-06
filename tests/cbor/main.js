@@ -1,4 +1,4 @@
-import { decode, encode, encodeNumbers } from "cbor";
+import { decode, encode } from "cbor";
 import Timer from "timer";
 
 let assertions = 0;
@@ -164,50 +164,6 @@ Timer.set(() => {
       "820102",
       "encoder output owns its bytes",
     );
-  });
-
-  test("numeric array fast path", () => {
-    const numbers = [
-      0,
-      -0,
-      -1,
-      23,
-      24,
-      255,
-      256,
-      65535,
-      65536,
-      2 ** 32,
-      Number.MIN_SAFE_INTEGER,
-      Number.MAX_SAFE_INTEGER,
-      0.1,
-      Math.fround(1.2345),
-      Number.MIN_VALUE,
-      Number.MAX_VALUE,
-      Infinity,
-      -Infinity,
-      NaN,
-    ];
-    equal(decode(encodeNumbers(numbers)), numbers, "numeric roundtrip");
-    equal(
-      new Uint8Array(encodeNumbers(numbers)).toHex(),
-      new Uint8Array(encode(numbers)).toHex(),
-      "numeric wire",
-    );
-    equal(decode(encodeNumbers([])), [], "empty numeric array");
-    for (const value of [
-      [null],
-      [undefined],
-      [true],
-      ["1"],
-      [1n],
-      [[]],
-      [{}],
-      Array(1),
-      new Float32Array(1),
-      {},
-    ])
-      throws(() => encodeNumbers(value), "invalid numeric array");
   });
 
   test("unsupported values, malformed input and nesting", () => {

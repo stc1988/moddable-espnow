@@ -28,11 +28,6 @@ export const encode = (values) => {
   }
   return Uint8Array.from(bytes).buffer;
 };
-export const encodeNumbers = (values) => {
-  if (values.some((value) => typeof value !== "number"))
-    throw new Error("Expected numeric fields");
-  return encode(values);
-};
 export const decode = (buffer) => {
   decodeCalls++;
   const bytes = new Uint8Array(buffer);
@@ -101,13 +96,9 @@ const arrayURL = asModule(
 );
 export const protocolURLs = {};
 const codecs = {};
-moduleURLs["cbor-numbers"] = cborURL;
 for (const [name, moduleURL] of Object.entries(moduleURLs)) {
   const source = (await read(`../${name}/protocol.ts`))
-    .replace(
-      `from "${name === "cbor-numbers" ? "cbor" : name}"`,
-      `from "${moduleURL}"`,
-    )
+    .replace(`from "${name}"`, `from "${moduleURL}"`)
     .replaceAll('from "imu-sync/schema"', `from "${schemaURL}"`)
     .replace('from "imu-sync/cbor-packet"', `from "${packetURL}"`)
     .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)

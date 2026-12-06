@@ -16,7 +16,7 @@ JSON の XS 固有の文字列変換関数は Node の TextEncoder / TextDecoder
 | JSON | `json.test.mjs` | null、真偽値、整数、浮動小数点、文字列、配列、オブジェクト。非有限数・負のゼロ・undefined・疎配列・Date・バイナリ・Map・Set・toJSON の変換、BigInt・循環参照・不正 JSON の拒否 |
 | CDR | `cdr.test.mjs` | 全7スカラー型をレコードと配列で検証。整数の上下限、範囲外・非整数・非数値の拒否、float32 の丸め・オーバーフロー・アンダーフロー、NaN・Infinity・負のゼロ、LE/BE、配置・パディング・不正フレーム |
 | MessagePack | `messagepack.test.mjs` | null、真偽値、整数幅の境界、安全な整数の上下限、浮動小数点の極値、NaN・Infinity・負のゼロ、Unicode、バイナリとビュー、配列・マップの長さ境界、未対応型・不正データ・深すぎるネストの拒否 |
-| CBOR | `cbor/main.js` | null・undefined・真偽値、整数幅の境界、float16 の受信、float32/64、NaN・Infinity・負のゼロ、Unicode、バイナリとビュー、配列・マップの長さ境界、encodeNumbers、不正データ・未対応型・深すぎるネストの拒否 |
+| CBOR | `cbor/main.js` | null・undefined・真偽値、整数幅の境界、float16 の受信、float32/64、NaN・Infinity・負のゼロ、Unicode、バイナリとビュー、配列・マップの長さ境界、不正データ・未対応型・深すぎるネストの拒否 |
 
 encode / decode の往復だけでなく、既知のバイト列との比較や独立に作成した受信データで検証します。
 JSON の値の省略や null への変換など、形式ごとの違いも期待結果として明示します。

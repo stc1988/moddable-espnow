@@ -66,20 +66,20 @@ export function readWireSchema(source) {
       );
     return members;
   }
-  const root = rule("imu");
+  // The IMU schema has one supported wire version.
+  const root = rules.get("imu");
   if (
     !(root instanceof ast.Type) ||
-    root.types.length !== 2 ||
+    root.types.length !== 1 ||
     !(root.types[0] instanceof ast.Typename) ||
     root.types[0].name !== "imu-v1" ||
-    !(root.types[1] instanceof ast.Typename) ||
-    root.types[1].name !== "imu-v2"
+    root.types[0].parameters ||
+    root.types[0].unwrapped
   )
-    throw new Error("Expected imu = imu-v1 / imu-v2");
-  if (root.types.some((node) => node.parameters || node.unwrapped))
-    throw new Error("Expected plain IMU version references");
+    throw new Error("Expected imu = imu-v1");
+  used.add("imu");
   const small = (value) => Number.isInteger(value) && value >= 0 && value <= 23;
-  function header(name, numeric) {
+  function header(name) {
     const members = entries(rule(name), ast.Array);
     const body = members[2]?.type;
     if (
@@ -94,12 +94,11 @@ export function readWireSchema(source) {
       throw new Error("Expected a plain imu-fields reference");
     const kind = literal(members[0].type);
     const version = literal(members[1].type);
-    if (!(numeric ? small(kind) : kind === "imu") || !small(version))
+    if (kind !== "imu" || !small(version))
       throw new Error(`Unsupported IMU header: ${name}`);
     return { kind, version };
   }
-  const legacy = header("imu-v1", false);
-  const numeric = header("imu-v2", true);
+  const legacy = header("imu-v1");
   const names = new Set();
   const fields = entries(rule("imu-fields"), ast.Group).map((member) => {
     const name = member.key?.type;
@@ -131,5 +130,5 @@ export function readWireSchema(source) {
   for (const name of rules.keys()) {
     if (!used.has(name)) throw new Error(`Unused CDDL rule: ${name}`);
   }
-  return { legacy, numeric, fields };
+  return { legacy, fields };
 }

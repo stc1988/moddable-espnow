@@ -1,11 +1,6 @@
-import {
-  decode as cborDecode,
-  encode as cborEncode,
-  encodeNumbers,
-} from "cbor";
+import { decode as cborDecode, encode as cborEncode } from "cbor";
 import { createArrayCodec, createCodec } from "cdr";
 import * as imuV1 from "imu-sync/cbor-v1";
-import * as imuV2 from "imu-sync/cbor-v2";
 import { encode as pack, decode as unpack } from "messagepack";
 import Timer from "timer";
 
@@ -61,19 +56,17 @@ Timer.set(() => {
     roundtrip(cborEncode, cborDecode, value);
   }
   const imuFields = [0, 0, -1, 1024, 0, 65535];
-  const v1 = imuV1.encode(imuFields),
-    v2 = imuV2.encode(imuFields);
+  const v1 = imuV1.encode(imuFields);
   assert(hex(v1) === "8863696d75010000201904000019ffff", "IMU v1 golden bytes");
-  assert(hex(v2) === "8800020000201904000019ffff", "IMU v2 golden bytes");
-  for (const protocol of [imuV1, imuV2]) {
-    for (const packet of [v1, v2]) {
+  for (const protocol of [imuV1]) {
+    for (const packet of [v1]) {
       assert(
         same(protocol.decode(packet), {
           sequence: 0,
           accelerometer: { x: 0, y: -1 / 1024, z: 1 },
           ball: { x: 0, y: 1 },
         }),
-        "IMU cross-version decode",
+        "IMU decode",
       );
       for (let i = 0; i < packet.byteLength; i++)
         assert(
@@ -88,6 +81,7 @@ Timer.set(() => {
       );
     }
     for (const header of [
+      [0, 2],
       [0, 1],
       [0, 3],
       [1, 2],
@@ -99,50 +93,11 @@ Timer.set(() => {
       );
     for (const bad of [-32769, 32768, 0.5, NaN, Infinity, "0", undefined, null])
       assert(
-        protocol.decode(cborEncode([0, 2, 0, bad, 0, 0, 0, 0])) === undefined,
+        protocol.decode(cborEncode(["imu", 1, 0, bad, 0, 0, 0, 0])) ===
+          undefined,
         "IMU invalid field",
       );
   }
-  const numbers = [
-    0,
-    -0,
-    65535,
-    -32768,
-    Number.MAX_SAFE_INTEGER,
-    Number.MIN_SAFE_INTEGER,
-    Math.fround(1.2345),
-    0.1,
-    Infinity,
-    -Infinity,
-    NaN,
-  ];
-  roundtrip(encodeNumbers, cborDecode, numbers);
-  assert(
-    hex(encodeNumbers(numbers)) === hex(cborEncode(numbers)),
-    "Numeric-array wire mismatch",
-  );
-  roundtrip(encodeNumbers, cborDecode, []);
-  for (const value of [
-    ["x"],
-    [null],
-    [undefined],
-    Array(1),
-    new Float32Array(1),
-  ])
-    throws(() => encodeNumbers(value));
-  let reads = 0;
-  const getter = [0];
-  Object.defineProperty(getter, 0, {
-    get() {
-      reads++;
-      return 1.5;
-    },
-  });
-  roundtrip(encodeNumbers, cborDecode, getter);
-  assert(
-    reads === 2,
-    "Getter should run once in encoder and once in comparison",
-  );
   for (const encode of [cborEncode, pack]) {
     const decode = encode === pack ? unpack : cborDecode;
     for (const value of [

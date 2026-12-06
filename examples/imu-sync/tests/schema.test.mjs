@@ -11,7 +11,6 @@ const source = await readFile(
 test("CDDL provides wire headers, field order and ranges without application metadata", () => {
   const schema = readWireSchema(source);
   assert.deepEqual(schema.legacy, { kind: "imu", version: 1 });
-  assert.deepEqual(schema.numeric, { kind: 0, version: 2 });
   assert.deepEqual(
     schema.fields.map(({ name, type }) => [name, type]),
     [
@@ -35,7 +34,6 @@ test("CDDL provides wire headers, field order and ranges without application met
 test("comments, aliases, direct ranges and optional array labels preserve wire meaning", () => {
   const modified = source
     .replace('kind: "imu", version: 1', '"imu", legacy-version')
-    .replace("kind: 0, version: 2", "0, 2")
     .replace("sequence: uint16", "sequence: 0..65535")
     .concat("\nlegacy-version = 1\n")
     .replaceAll("\n", "\r\n");
@@ -46,10 +44,8 @@ test("comments, aliases, direct ranges and optional array labels preserve wire m
 });
 
 test("wire header and field ordering changes reach the generation model", () => {
-  const schema = readWireSchema(
-    source.replace("kind: 0, version: 2", "kind: 3, version: 4"),
-  );
-  assert.deepEqual(schema.numeric, { kind: 3, version: 4 });
+  const schema = readWireSchema(source.replace("version: 1", "version: 4"));
+  assert.deepEqual(schema.legacy, { kind: "imu", version: 4 });
   const lines = source.split("\n");
   const ax = lines.findIndex((line) => line.trimStart().startsWith("ax:"));
   [lines[ax], lines[ax + 1]] = [lines[ax + 1], lines[ax]];
@@ -62,11 +58,11 @@ test("valid CDDL outside the IMU generation subset is rejected explicitly", () =
     source.replace("0..65535", "0...65536"),
     source.replace("0..65535", "0..255"),
     source.replace("0..65535", "65535..0"),
-    source.replace("kind: 0, version: 2", "kind: 0, version: 24"),
+    source.replace('kind: "imu", version: 1', 'kind: "imu", version: 24'),
     source.replace("sequence: uint16", "? sequence: uint16"),
     source.replace(
-      "imu-v2 = [kind: 0, version: 2, imu-fields]",
-      "imu-v2 = { 0: imu-fields }",
+      'imu-v1 = [kind: "imu", version: 1, imu-fields]',
+      "imu-v1 = { 0: imu-fields }",
     ),
     source.replace("uint16 = 0..65535", "uint16 = #6.24(bstr)"),
     source.replace("imu-fields]\n", "imu-fields<uint16>]\n"),
@@ -81,7 +77,7 @@ test("missing, duplicate, cyclic and unused wire definitions fail generation", (
     source.replace("uint16 = 0..65535", "uint16 = other\nother = uint16"),
     `${source}\nunreferenced = 42`,
     source.replace("ax: int16", "sequence: int16"),
-    source.replace("imu = imu-v1 / imu-v2", "imu = imu-v2 / imu-v1"),
+    source.replace("imu = imu-v1", "imu = imu-fields"),
   ])
     assert.throws(() => readWireSchema(modified));
 });

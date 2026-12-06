@@ -45,42 +45,35 @@ test("schema rejects every field's overflow, noninteger, missing and nonnumeric 
   }
 });
 
-test("CBOR v1 and v2 preserve golden bytes and both receivers accept both senders", () => {
+test("CBOR preserves golden bytes and rejects malformed or unsupported packets", () => {
   const snapshot = {
     sequence: 0,
     accelerometer: { x: 0, y: -1 / 1024, z: 1 },
     ball: { x: 0, y: 1 },
   };
-  const legacy = encode(snapshot, "cbor");
-  const numeric = encode(snapshot, "cbor-numbers");
+  const packet = encode(snapshot, "cbor");
   assert.equal(
-    Buffer.from(legacy).toString("hex"),
+    Buffer.from(packet).toString("hex"),
     "8863696d75010000201904000019ffff",
   );
-  assert.equal(
-    Buffer.from(numeric).toString("hex"),
+  assert.deepEqual(decode(packet), snapshot);
+  for (let end = 0; end < packet.byteLength; end++)
+    assert.equal(decode(packet.slice(0, end)), undefined);
+  const trailing = new Uint8Array(packet.byteLength + 1);
+  trailing.set(new Uint8Array(packet));
+  assert.equal(decode(trailing.buffer), undefined);
+  const badVersion = packet.slice(0);
+  new Uint8Array(badVersion)[5] = 2;
+  assert.equal(decode(badVersion), undefined);
+  // Removed numeric-header format is rejected, including packets within the size limit.
+  for (const wire of [
     "8800020000201904000019ffff",
-  );
-  assert.equal(legacy.byteLength - numeric.byteLength, 3);
-  for (const receiver of ["cbor", "cbor-numbers"]) {
-    for (const packet of [legacy, numeric]) {
-      assert.deepEqual(decode(packet, receiver), snapshot);
-      for (let end = 0; end < packet.byteLength; end++)
-        assert.equal(decode(packet.slice(0, end), receiver), undefined);
-      const trailing = new Uint8Array(packet.byteLength + 1);
-      trailing.set(new Uint8Array(packet));
-      assert.equal(decode(trailing.buffer, receiver), undefined);
-    }
-    for (const [kind, version] of [
-      [0, 1],
-      [0, 3],
-      [1, 2],
-    ]) {
-      const bad = numeric.slice(0);
-      new Uint8Array(bad).set([kind, version], 1);
-      assert.equal(decode(bad, receiver), undefined);
-    }
-  }
+    "88000219ffff397fff397fff397fff19ffff19ffff",
+  ])
+    assert.equal(
+      decode(Uint8Array.from(Buffer.from(wire, "hex")).buffer),
+      undefined,
+    );
 });
 
 const state = {
