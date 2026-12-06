@@ -6,12 +6,12 @@ ESP32 1台で、エンコードとデコードの処理時間を個別に測り�
 
 [2026-12-05 改善実験](results/2026-12-05-optimization/README.md)に、CBOR・CDRの採用変更とMessagePackの不採用案の実測値を保存しています。
 
-[2026-12-05 CoreS3ベースライン](baselines/2026-12-05-cores3/README.md)に、整数6値・浮動小数点6値・整数48値の結果、条件、元ログ、計測時のソースを保存しています。以下の名前付きオブジェクトのベンチとは入力とバッチ件数が異なるため、結果を直接混ぜて比較しないでください。
+[2026-12-05 CoreS3ベースライン](results/2026-12-05-cores3/README.md)に、整数6値・浮動小数点6値・整数48値の結果、条件、元ログ、計測時のソースを保存しています。以下の名前付きオブジェクトのベンチとは入力とバッチ件数が異なるため、結果を直接混ぜて比較しないでください。
 
 再計測はESP-IDF環境を読み込んで、リポジトリのルートから実行します。
 
 ```sh
-node examples/codec-bench/characteristics/collect.mjs
+node examples/codec-bench/data-shapes/collect.mjs
 ```
 
 結果の解析とベースラインとの差分表示は、リンク先の手順を参照してください。
@@ -19,7 +19,7 @@ node examples/codec-bench/characteristics/collect.mjs
 採取対象は `json`、`cbor`、`cbor-numbers`、`cdr`、`cdr-array`、`messagepack` です。`cbor-numbers` は数値配列専用の `encodeNumbers()`、`cdr-array` は `createArrayCodec()` を使います。専用APIと汎用APIの結果は区別して比較してください。一部だけを測る場合は、採取コマンドの末尾に対象名を指定できます。
 
 ```sh
-node examples/codec-bench/characteristics/collect.mjs cbor cbor-numbers
+node examples/codec-bench/data-shapes/collect.mjs cbor cbor-numbers
 ```
 
 各専用APIの解析結果は、対応する汎用コーデックのベースラインと比較します。数値配列の長さ・入力値・計測本体は共通です。
@@ -76,3 +76,15 @@ node examples/codec-bench/collect.mjs
 ## 入力データ
 
 すべての形式で `sequence`、`ax`、`ay`、`az`、`bx`、`by` を持つ同じオブジェクトを渡します。JSON、CBOR、MessagePackはフィールド名もペイロードに含めます。CDRはフィールドの型と順序をスキーマで共有します。この計測は名前付きフィールドのケースです。IMU-syncのCBOR・JSON・MessagePackは配列を使うため、計測結果をそのまま当てはめることはできません。
+
+## ファイル構成
+
+- `shared/` と形式別ディレクトリ: 名前付きオブジェクトの計測。
+- `data-shapes/`: 整数・浮動小数点・配列長を変えた計測アプリ、収集、解析。
+- `imu-packet/`: IMU通信パケット全体の計測本体。`data-shapes/apps/imu-*` から形式を選択する。
+- `checks/`: 実機上でのコーデック検証。
+- `tests/`: 計測処理と解析のホストテスト。
+- `results/<日付・条件>/`: 保存済みの計測記録。ベースラインか実験結果かは各READMEに記載する。
+- `logs/`: 再計測時の作業ログ（Git管理外）。
+
+ホストテストはリポジトリのルートから `npm test` でまとめて実行します。

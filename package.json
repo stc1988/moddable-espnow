@@ -10,7 +10,7 @@
     "check": "biome check .",
     "format": "biome format --write .",
     "typecheck": "npm run check:imu-schema && tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/*.test.mjs examples/*/tests/*.test.mjs",
     "generate:imu": "node examples/imu-sync/generate.mjs",
     "check:imu-schema": "node examples/imu-sync/generate.mjs --check"
   },

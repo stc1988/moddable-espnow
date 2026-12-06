@@ -185,10 +185,10 @@ npm run check
 npm run typecheck
 ```
 
-Run the module and IMU sample tests from the repository root:
+Run all module, example, and benchmark tests from the repository root:
 
 ```sh
-PATH="$PWD/node_modules/.bin:$PATH" node --test tests/*.test.mjs examples/imu-sync/tests/*.test.mjs
+npm test
 ```
 
 Tests use host-side substitutes for the radio, Wi-Fi, timers, and display. The native callback tests also require a C compiler (`cc`) with AddressSanitizer and UndefinedBehaviorSanitizer support. Device builds and real radio communication must be checked on hardware.

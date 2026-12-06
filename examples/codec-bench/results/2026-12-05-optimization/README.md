@@ -1,6 +1,6 @@
 # コーデック改善の実機比較 — 2026-12-05
 
-[同日のベースライン](../../baselines/2026-12-05-cores3/README.md)に対し、JSONの対照計測、CBOR・CDRの汎用／専用API、MessagePackの2案を試した。計7パターン×3ケース、672入力の往復検証が成功した。
+[同日のベースライン](../2026-12-05-cores3/README.md)に対し、JSONの対照計測、CBOR・CDRの汎用／専用API、MessagePackの2案を試した。計7パターン×3ケース、672入力の往復検証が成功した。
 
 採用する変更はCBORのfloat32選択と数値配列API、CDRの読み書き処理と配列API。MessagePackの2案は整数encodeが悪化したため不採用とし、実装をベースラインと同じバイト列へ戻した。JSONは変更していない。
 

@@ -40,13 +40,13 @@ mcconfig -dl -m -p esp32/m5stack_cores3
 
 ```sh
 source "$IDF_PATH/export.sh"
-node examples/codec-bench/characteristics/collect.mjs imu-cbor imu-cbor-numbers
+node examples/codec-bench/data-shapes/collect.mjs imu-cbor imu-cbor-numbers
 ```
 
 表示された`Logs:`のディレクトリを解析する。
 
 ```sh
-python3 examples/codec-bench/characteristics/analyze.py examples/codec-bench/logs/characteristics-XXXXXX
+python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/data-shapes-XXXXXX
 ```
 
 ベンチは同じ32種類の入力を使い、6つの整数から8要素のIMUペイロード全体を生成する。decodeにはヘッダー・範囲検証とSnapshotの復元を含む。センサー入力、量子化、ESP-NOW送受信、描画は含まない。単独レコード1件ごとの時間とペイロードのサイズを比較する。サイズ差は全入力で3 Bとなる。
