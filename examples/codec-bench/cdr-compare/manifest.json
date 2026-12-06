@@ -1,0 +1,14 @@
+{
+  "build": {
+    "NAME": "espnow-cdr-compare"
+  },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "$(MODDABLE)/modules/base/microseconds",
+    "../../../modules/codec/cdr",
+    "../../../modules/codec/cdr/manifest_js.json"
+  ],
+  "modules": {
+    "main": "./main"
+  }
+}

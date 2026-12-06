@@ -1,5 +1,9 @@
 {
-  "include": ["modules/**/*.ts", "examples/**/*.ts"],
+  "include": [
+    "modules/**/*.ts",
+    "examples/**/*.ts",
+    "tests/cdr-native/types.ts"
+  ],
   "compilerOptions": {
     "incremental": true,
     "outDir": "dist",
@@ -76,7 +80,8 @@
         "./node_modules/@moddable/typings/embedded_provider/*"
       ],
       "imu-sync/schema": ["./examples/imu-sync/shared/schema.ts"],
-      "imu-sync/cbor-packet": ["./examples/imu-sync/cbor/packet.ts"]
+      "imu-sync/cbor-packet": ["./examples/imu-sync/cbor/packet.ts"],
+      "cdr/js": ["./modules/codec/cdr/js.ts"]
     },
     "types": [
       "./node_modules/@moddable/typings/xs",

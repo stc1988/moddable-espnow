@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readTypeScript } from "./typescript.mjs";
 
 const source = await readTypeScript(
-  new URL("../modules/codec/cdr/cdr.ts", import.meta.url),
+  new URL("../modules/codec/cdr/js.ts", import.meta.url),
 );
 const { createCodec } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`

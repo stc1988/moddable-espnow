@@ -12,7 +12,9 @@ export function configure(kind) {
   );
 }
 export function encode(values) {
-  return current.encode(values);
+  // CDR accepts a schema-defined record. Include array-to-record conversion
+  // in the adapter cost, just as decode includes record-to-array conversion.
+  return current.encode({ ...values });
 }
 export function decode(data) {
   const values = current.decode(data);

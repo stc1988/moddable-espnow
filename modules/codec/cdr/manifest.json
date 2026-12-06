@@ -1,5 +1,16 @@
 {
+  "include": [
+    "$(MODDABLE)/modules/data/text/encoder",
+    "$(MODDABLE)/modules/data/text/decoder"
+  ],
   "modules": {
-    "cdr": "./cdr"
+    "cdr": "./cdr",
+    "*": [
+      "./microcdr-build",
+      "./vendor/microcdr/include/ucdr/*.h",
+      "./microcdr-config/ucdr/config.h",
+      "./vendor/microcdr/include/microcdr-includes.h",
+      "./microcdr-config/microcdr-config.h"
+    ]
   }
 }

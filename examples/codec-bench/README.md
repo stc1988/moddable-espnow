@@ -4,96 +4,96 @@ ESP32 1台で、エンコードとデコードの処理時間を個別に測り�
 
 ## 現在採用している実装の実機結果（2026-12-06更新）
 
-MessagePack欄を、MPack v1.1.1を採用した実装の再計測値へ更新しました。JSON・CBOR・CDRは2026-12-05の改善後の記録を引き継いでいます。全行CoreS3／240 MHz／同じSDK／debug・xsdb接続で、既存の`data-shapes`ベンチを使っています。
+CDRを **Micro CDR v2.0.2 native版** として採用し、codec間比較と同じ`data-shapes`ベンチで再計測した値へ更新しました。MessagePackはMPack v1.1.1です。JSON・CBORは2026-12-05、MessagePackは2026-12-06の記録を引き継いでいます。各行の取得日と出典は[採用版の比較記録](results/2026-12-06-cores3-adopted/README.md)に保存しています。
 
-スループットの単位は6値を1件とした件/秒です。整数48値のペイロードは8件として数え、サイズは48値全体のBを表示します。
+全行CoreS3／240 MHz／同じSDK／debug・xsdb接続です。スループットは6値を1件とした件/秒で、整数48値のペイロードは8件として数えます。サイズはペイロード全体のBです。encode・decodeを分け、同じケースでは縦軸の上限を揃えています。
 
-グラフはencode・decodeを分け、同じケースでは縦軸の上限を揃えています。MessagePackはMPack版です。
-
-スループットは、丸め前の処理時間から`1,000,000 ÷ µs/件`で換算しています。バッチ内のGCを含む処理時間に基づき、タイマー間の待機時間を除いた値です。待機を含む実時間あたりの処理件数とは異なります。
+丸め前の処理時間から`1,000,000 ÷ µs/件`で換算し、バッチ内のGCを含め、timer間の待機を除きます。実時間あたりの通信スループットではありません。
 
 ### 整数6値
 
 ```mermaid
 xychart-beta
     title "整数6値 encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 4000
-    bar [1263.45, 737.86, 265.77, 820.76]
+    bar [1263.45, 737.86, 501.38, 820.76]
 ```
 
 ```mermaid
 xychart-beta
     title "整数6値 decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 4000
-    bar [2814.44, 996.19, 196.99, 1023.97]
+    bar [2814.44, 996.19, 441.37, 1023.97]
 ```
 
-| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
-| --- | ---: | ---: | ---: |
-| JSON | 1,263.45 | 2,814.44 | 31.97 |
-| CBOR | 737.86 | 996.19 | 16.94 |
-| CDR | 265.77 | 196.99 | 16.00 |
-| MessagePack（MPack） | 820.76 | 1,023.97 | 16.72 |
+| API                  | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
+| -------------------- | -----------: | -----------: | ----------------: |
+| JSON                 |     1,263.45 |     2,814.44 |             31.97 |
+| CBOR                 |       737.86 |       996.19 |             16.94 |
+| CDR（Micro CDR）     |       501.38 |       441.37 |             16.00 |
+| MessagePack（MPack） |       820.76 |     1,023.97 |             16.72 |
 
 ### 整数1値＋float32の5値
 
 ```mermaid
 xychart-beta
     title "整数1値＋float32の5値 encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 3000
-    bar [557.05, 718.36, 287.95, 806.32]
+    bar [557.05, 718.36, 482.25, 806.32]
 ```
 
 ```mermaid
 xychart-beta
     title "整数1値＋float32の5値 decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 3000
-    bar [1226.22, 943.94, 198.51, 1019.05]
+    bar [1226.22, 943.94, 435.85, 1019.05]
 ```
 
-| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
-| --- | ---: | ---: | ---: |
-| JSON | 557.05 | 1,226.22 | 89.31 |
-| CBOR | 718.36 | 943.94 | 28.47 |
-| CDR | 287.95 | 198.51 | 28.00 |
-| MessagePack（MPack） | 806.32 | 1,019.05 | 47.94 |
+| API                  | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
+| -------------------- | -----------: | -----------: | ----------------: |
+| JSON                 |       557.05 |     1,226.22 |             89.31 |
+| CBOR                 |       718.36 |       943.94 |             28.47 |
+| CDR（Micro CDR）     |       482.25 |       435.85 |             28.00 |
+| MessagePack（MPack） |       806.32 |     1,019.05 |             47.94 |
 
 ### 整数48値（8件）
 
 ```mermaid
 xychart-beta
     title "整数48値（8件） encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 10000
-    bar [5193.78, 2252.79, 338.38, 4991.66]
+    bar [5193.78, 2252.79, 1748.73, 4991.66]
 ```
 
 ```mermaid
 xychart-beta
     title "整数48値（8件） decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR (Micro CDR)", "MessagePack (MPack)"]
     y-axis "件/秒（6値＝1件）" 0 --> 10000
-    bar [7274.50, 4941.29, 218.07, 5592.05]
+    bar [7274.50, 4941.29, 750.05, 5592.05]
 ```
 
-| API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
-| --- | ---: | ---: | ---: |
-| JSON | 5,193.78 | 7,274.50 | 248.75 |
-| CBOR | 2,252.79 | 4,941.29 | 129.50 |
-| CDR | 338.38 | 218.07 | 100.00 |
-| MessagePack（MPack） | 4,991.66 | 5,592.05 | 128.75 |
+| API                  | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
+| -------------------- | -----------: | -----------: | ----------------: |
+| JSON                 |     5,193.78 |     7,274.50 |            248.75 |
+| CBOR                 |     2,252.79 |     4,941.29 |            129.50 |
+| CDR（Micro CDR）     |     1,748.73 |       750.05 |            100.00 |
+| MessagePack（MPack） |     4,991.66 |     5,592.05 |            128.75 |
 
-MessagePackは各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒で計測しました。先のJS/MPack比較の「256回warm-up・128回/バッチ・5回の中央値」とは別の計測です。
+このアダプター込みの比較では、native CDRは旧JS版から改善したものの、encode／decodeとも全ケースで4形式中最下位です。小さいペイロードと固定スキーマが強みで、現状は速度を理由に選ぶ根拠は弱い結果です。変換・検証・オブジェクト生成の費用は分離していないため、形式やライブラリ単独の性能とは区別してください。
 
-MessagePackの出力サイズは旧JS版と同じです。浮動小数点ケースは同じfloat32精度の入力でも、MessagePackは非整数をfloat64で格納するため、改善後CBORやCDRとサイズが異なります。各実装1セッションの結果であり、小差の再現性やrelease・通信性能は未評価です。
+CDRの今回の計測とMessagePackの採用時計測は、各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒の条件です。CDRは配列入力からスキーマ付きレコードへの変換と、デコード後の配列への変換を含みます。先のJS／native比較の「256回warm-up・128回/バッチ・5ラウンド中央値」は、このcodec間グラフに使っていません。
 
-数値配列CBORとCDR配列の専用API・比較アプリは削除しました。過去の記録には削除前の結果も含まれます。
+CDRの出力サイズは旧JS版と同じ16／28／100 Bです。MessagePackは非整数をfloat64で格納するため、同じfloat32精度の入力でもCBORやCDRとサイズが異なります。CBORの汎用処理は維持されていますが、数値専用APIの削除後の再計測は今回行っていません。各実装1セッションの記録で、取得日をまたぐばらつき、release・通信性能は未評価です。
 
-詳細・元ログ・ソースは[2026-12-06 CoreS3比較記録](results/2026-12-06-cores3/README.md)に保存しています。
+数値配列CBORとCDR配列の専用API・比較アプリは削除済みです。過去の記録には削除前の結果が残っています。
+
+[採用版の比較グラフ・詳細・元ログ](results/2026-12-06-cores3-adopted/README.md)、[CDRのJS／native専用比較](results/2026-12-06-cores3-microcdr/README.md)を参照してください。
 
 ## データ特性別の比較とベースライン
 

@@ -7,7 +7,7 @@
   "procedure": "32 deterministic payloads per case, async full roundtrip verification with Object.is for every value. Per case: stabilize5s baseline5s encode>=10s recovery5s decode>=10s recovery5s. Three cases sequentially in one VM per codec. No forced GC. Each tick processes 8 single records or 1 batch of 8 records. Active timing includes codec, output checksum, loop and any GC during callback; excludes timer gaps. Payload size excludes IMU kind/version and wireless headers.",
   "sampling": "500ms xsdb polls, SDK instrumentation nominal 1000ms but batch execution can delay updates. Deduplicate first response per historyCount (<300 cap). Conservative phase filtering: preceding distinct response minus1000ms >= phase start, current response < phase end minus500ms. Host timestamps approximate device intervals; sample_mean is unweighted mean of retained samples only.",
   "limitations": [
-    "Generic cdr uses decimal field names and a record-to-array adapter.",
+    "Generic cdr uses decimal field names; native CDR encode includes array-to-record conversion and decode includes record-to-array conversion.",
     "This is codec-only numerical-array performance, not a complete IMU protocol, radio or rendering benchmark.",
     "32-bit input precision shared, but wire floating-point widths differ by implementation.",
     "Debug/debugger overhead included; not release results.",

@@ -6,12 +6,12 @@ ESP-NOWはペイロードをバイト列で送受信します。どの形式で�
 
 標準manifestにはJSONコーデックが含まれます。CBOR、CDR、MessagePackを使う場合は、送信側と受信側のアプリで `include` に対応するmanifestを追加します。
 
-| コーデック                  | manifest                    | 変換対象                             | メッセージの定義                       |
-| --------------------------- | --------------------------- | ------------------------------------ | -------------------------------------- |
-| [JSON](#json)               | 標準manifestに含まれる      | JSONで表現できるJavaScriptの値       | アプリ側で定義し、デコード後に検証する |
-| [CBOR](#cbor)               | `modules/codec/cbor`        | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
-| [CDR](#cdr)                 | `modules/codec/cdr`         | 数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
-| [MessagePack](#messagepack) | `modules/codec/messagepack` | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
+| コーデック                  | manifest                    | 変換対象                                   | メッセージの定義                       |
+| --------------------------- | --------------------------- | ------------------------------------------ | -------------------------------------- |
+| [JSON](#json)               | 標準manifestに含まれる      | JSONで表現できるJavaScriptの値             | アプリ側で定義し、デコード後に検証する |
+| [CBOR](#cbor)               | `modules/codec/cbor`        | JavaScriptの値                             | アプリ側で定義し、デコード後に検証する |
+| [CDR](#cdr)                 | `modules/codec/cdr`         | スキーマで定義した構造体・配列・文字列など | 送受信で同じスキーマを共有する         |
+| [MessagePack](#messagepack) | `modules/codec/messagepack` | JavaScriptの値                             | アプリ側で定義し、デコード後に検証する |
 
 ## ESPNow・codec・protocolの責務
 
@@ -23,7 +23,7 @@ ESP-NOWはペイロードをバイト列で送受信します。どの形式で�
 
 `ESPNow` にはエンコード済みのバイト列を渡します。受信時はアプリのprotocolがcodecでデコードし、アプリが扱えるメッセージかを検証します。デコードの成功だけでは期待するメッセージだとは判断できません。
 
-CDRのスキーマはフィールドの配置と数値型を定めます。どのバージョンを受け付けるか、数値がアプリの条件を満たすかはprotocolで検証します。JSONやCBORでは、デコードした値の構造もprotocolで検証します。
+CDRのスキーマはフィールドの配置と型を定めます。どのバージョンを受け付けるか、数値がアプリの条件を満たすかはprotocolで検証します。JSONやCBORでは、デコードした値の構造もprotocolで検証します。
 
 ここでいうprotocolはアプリ側の役割で、共通の基底クラスやライブラリAPIを要求するものではありません。小さなアプリでは関数として定義し、処理が増えたら `protocol.ts` などにまとめます。
 
@@ -250,11 +250,11 @@ MPackはMITライセンスです。同梱ソースの著作権表示と
 
 ## CDR
 
-Moddable XS向けの固定長スカラー構造体用のCDRコーデックです。外部コンポーネントなしで利用できます。送信は4バイトのカプセル化ヘッダー付きの CDR_LE（XCDR1 PLAIN_CDR）で、受信は CDR_LE と CDR_BE に対応します。[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
+Moddable XS向けのMicro CDR v2.0.2によるnativeコーデックです。送信は4バイトのカプセル化ヘッダー付きCDR_LE（XCDR1 PLAIN_CDR）、受信はCDR_LE／CDR_BEです。XCDR2、parameter-list、DDSの型探索は対象外です。
 
-CDRの型定義にはOMG IDLを利用できますが、この実装はIDLファイルの読み込みやIDLからのコード生成には未対応です。フィールドの型と並び順は、次のように `createCodec()` のスキーマに直接指定してください。
+Micro CDRのCソースはコミットを固定して同梱しており、ビルド時のダウンロードは不要です。スキーマの走査と読み書きはCで行い、UTF-8変換などにはJSヘルパーを使います。[同梱物・ビルド方法](cdr/README.md)、[OMG DDS-XTypes 1.3](https://www.omg.org/spec/DDS-XTypes/1.3)
 
-アプリのmanifestの `include` に `modules/codec/cdr` を追加します。共通の送受信例の `codec.ts` を次の内容にし、送受信で同じスキーマを共有します。
+アプリのmanifestで `modules/codec/cdr` をincludeします。従来の数値スキーマと `createCodec()`／`encode()`／`decode()`／`tryDecode()` は引き続き利用でき、既存7型の出力バイト列も維持します。
 
 ```ts
 import { createCodec } from "cdr";
@@ -264,18 +264,56 @@ const codec = createCodec([
   ["sequence", "uint16"],
   ["value", "int16"],
 ]);
-
 export const { encode, decode } = codec;
 ```
 
-`protocol.ts` はこの `encode` と `decode` を利用します。
+| スキーマの型                                               | JSの値               | 制約                                                    |
+| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------- |
+| `bool`                                                     | `boolean`            | 数値との暗黙変換なし                                    |
+| `int8` / `uint8` / `int16` / `uint16` / `int32` / `uint32` | `number`             | 整数性と型の範囲を検証                                  |
+| `int64` / `uint64`                                         | `number`             | JSの安全な整数範囲に限定。`BigInt`は未対応              |
+| `float32` / `float64`                                      | `number`             | NaN・Infinity・負のゼロに対応。float32は丸めあり        |
+| `string` / `{ type: "string", maxLength }`                 | `string`             | UTF-8のバイト数上限。NULを含む文字列は拒否              |
+| `bytes` / `{ type: "bytes", maxLength }`                   | バッファまたはビュー | ビューの範囲だけを送信。受信結果は独立した`ArrayBuffer` |
+| `{ type: "array", element, length }`                       | 通常の配列           | 要素型と固定要素数を指定                                |
+| `{ type: "sequence", element, maxLength }`                 | 通常の配列           | 要素型と最大要素数を指定。空配列も可                    |
+| `{ type: "struct", fields }`                               | プレーンオブジェクト | `fields`に同じ形式のスキーマを指定                      |
 
-スキーマの並び順でバイト配置が決まり、フィールド名から入出力のオブジェクト型を推論します。対応するCDR型は `uint8`、`int16`、`uint16`、`int32`、`uint32`、`float32`、`float64` です。整数型の範囲と整数性はエンコード時に検証します。
+```ts
+const sample = createCodec(
+  [
+    ["ok", "bool"],
+    ["label", { type: "string", maxLength: 64 }],
+    ["raw", { type: "bytes", maxLength: 128 }],
+    [
+      "samples",
+      {
+        type: "sequence",
+        maxLength: 8,
+        element: {
+          type: "struct",
+          fields: [
+            ["sequence", "uint16"],
+            ["xyz", { type: "array", element: "float32", length: 3 }],
+          ],
+        },
+      },
+    ],
+  ],
+  { maxByteLength: 1024 },
+);
+```
 
-カプセル化ヘッダーの直後を基準に、各フィールドの開始位置を型のバイト幅に揃えます。`codec.byteLength` はヘッダーとフィールド間のパディングを含むサイズです。
+- スキーマの名前から入出力オブジェクトの型を推論します。ネストはルート構造体を深さ0として最大16階層、スキーマはルート・配列要素型などを含め最大1,024ノードです。
+- フレーム上限`maxByteLength`はヘッダーを含め既定65,536 Bです。送受信ともに検証します。ESP-NOWの送信サイズ上限とは別なので、アプリで通信条件に合う上限を指定してください。
+- 文字列・バイナリの省略時上限は65,535 Bです。文字列の上限には末尾NULを含めません。各長さ指定は0〜65,535、固定長配列の`length`は1〜65,535です。ネストする構造体は空にできません。
+- 文字列の不正サロゲートは送信時に置換文字へ変換し、受信時の不正UTF-8・NUL終端欠落・途中のNULは拒否します。先頭BOMは保持します。
+- `null`、`undefined`、型の混在した配列、任意キーのマップ、循環構造は対応範囲外です。オブジェクトのスキーマにない追加プロパティは送信しません。必須フィールドは自身のプロパティとして必要です。
+- アラインメントはヘッダー直後を基準に計算します。固定長スキーマの`codec.byteLength`は従来どおり数値、可変長を含む場合は`undefined`です。実際の送信サイズは`encode()`の結果の`byteLength`で取得します。
+- 送信データは最後のフィールドで終わり、ヘッダーには4バイト境界までの末尾パディング長を記録します。受信は末尾パディングのある／ないフレームに対応します。
+- `decode()`／`tryDecode()`の入力は`ArrayBuffer`、`SharedArrayBuffer`、ビューです。不正フレームには`decode()`が例外を投げ、`tryDecode()`が`undefined`を返します。メモリ不足やユーザーコードの例外まで握りつぶすAPIではありません。
+- OMG IDLの読み込みや汎用のコード生成は提供しません。アプリの意味的な値の制約やバージョン判定はprotocol側で検証してください。
 
-送信データは最後のフィールドで終わります。ヘッダーのオプションにはデータの末尾を4バイト境界に揃えるためのパディング長を記録します。デコード時は末尾パディング付きのデータも受け付けます。
+以前の7スカラー型だけのJS実装は、比較用の`cdr/js`として`modules/codec/cdr/manifest_js.json`から利用できます。標準のCDR manifestには含めません。Nodeの既存テストはこの参照実装を検証し、native本体は[XSテスト](../../tests/CODECS.md)で検証します。
 
-フレーム形式が不正な場合、`codec.decode(buffer)` は例外を投げ、`codec.tryDecode(buffer)` は `undefined` を返します。
-
-CBORとCDRを切り替えるアプリの例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。
+[JS／Micro CDR比較](../../examples/codec-bench/cdr-compare/README.md)、[IMU同期サンプル](../../examples/imu-sync/README.md)も参照してください。

@@ -1,0 +1,53 @@
+{
+  "board_target": "esp32/m5stack_cores3",
+  "chip": "ESP32-S3",
+  "cpu_mhz": 240,
+  "port": "/dev/cu.usbmodem1101",
+  "idf_version": "v6.1",
+  "idf_path": "/Users/satoshi/.local/share/esp32/esp-idf-v6.1",
+  "vm": "Thread 1 main",
+  "creation": {
+    "static": 0,
+    "chunk": {
+      "initial": 78848,
+      "incremental": 0
+    },
+    "heap": {
+      "initial": 4928,
+      "incremental": 0
+    },
+    "stack": 512,
+    "keys": {
+      "initial": 32,
+      "incremental": 32,
+      "name": 53,
+      "symbol": 3
+    },
+    "parser": {
+      "buffer": 1024,
+      "table": 17
+    },
+    "main": "main",
+    "nativeStack": 0
+  },
+  "checks_assertions": 3368,
+  "initial_session": "/Users/satoshi/Projects/moddable-espnow/examples/codec-bench/logs/cdr-compare-RKdUeg",
+  "accepted_benchmark_session": "/Users/satoshi/Projects/moddable-espnow/examples/codec-bench/logs/cdr-compare-zZQAj8",
+  "initial_benchmark_accepted": false,
+  "initial_failure": "collector timed out at 180 seconds, including build/flash; no app abort observed",
+  "retry_changes": [
+    "600s collection deadline",
+    "reused build output",
+    "checks reused from successful initial session with identical source hashes"
+  ],
+  "benchmark_exit": {
+    "code": 2,
+    "signal": null,
+    "done": true
+  },
+  "checks_exit": {
+    "code": 2,
+    "signal": null,
+    "done": true
+  }
+}

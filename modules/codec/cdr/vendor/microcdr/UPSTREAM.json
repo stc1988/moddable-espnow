@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/eProsima/Micro-CDR",
+  "tag": "v2.0.2",
+  "commit": "99672492c5ef9fc378a8835b0bce9b2f7fa41306",
+  "license": "Apache-2.0",
+  "files": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "README.md": "010faeb0a7a880ea026341d24a99c8227c02cb47ddaf9ba17f8aa10b17fec143",
+    "include/ucdr/config.h.in": "d4816720ca9c4c690e41f89c67476b2f18d1feb7357b64c4f21a1bdc6b8f43d9",
+    "include/ucdr/microcdr.h": "d62154cfc8b14237ed59d698df6c636b07f1bfbb15ba04ff1bc919ffa6dc20c3",
+    "include/ucdr/visibility.h": "04ecb28d4161c9970bf0c01b27ef211c000f9a031c4cffe001949e9478847500",
+    "src/c/common.c": "3dc5303ab25626db6d4e750dba61b98f5358461fd0c851c2c8b0be1f9823be26",
+    "src/c/common_internal.h": "51d35e9e8f68308d0679731f7253594b5a85ed0bfc9842a06ac7fc71f40a100b",
+    "src/c/types/array.c": "1f27f05871af0f8423805a1de4bc8836d720797ca75c43df5261fc26ecbd4512",
+    "src/c/types/basic.c": "db9166700eb2cff3391d93744e1fc5527e53c893f0ff1894a792addc14df3987",
+    "src/c/types/sequence.c": "2117c6a9f55a0f066053ab26522dd68f801d08b54fb12b5708bc0496d77d73c9",
+    "src/c/types/string.c": "4070898bbd1d24b18c651a19190116bda38a2e45158551a113670d0cfe4fcf83"
+  }
+}
