@@ -99,9 +99,8 @@ function invalid(
   return undefined;
 }
 
-function createLayout<const Name extends string | number>(
+export function createCodec<const Name extends string>(
   schema: readonly (readonly [Name, Scalar])[],
-  array: boolean,
 ) {
   let bodySize = 0;
   const names = new Set<Name>();
@@ -149,16 +148,9 @@ function createLayout<const Name extends string | number>(
         RangeError,
         "CDR byte length does not match schema",
       );
-    const values = (array ? new Array(fields.length) : {}) as Record<
-      Name,
-      number
-    >;
+    const values = {} as Record<Name, number>;
     const littleEndian = identifier === 0x0001;
     for (const { name, get, offset } of fields) {
-      if (array) {
-        values[name] = get(view, offset, littleEndian);
-        continue;
-      }
       Object.defineProperty(values, name, {
         value: get(view, offset, littleEndian),
         enumerable: true,
@@ -172,8 +164,6 @@ function createLayout<const Name extends string | number>(
   return {
     byteLength,
     encode(values: Readonly<Record<Name, number>>): ArrayBuffer {
-      if (array && (!Array.isArray(values) || values.length !== fields.length))
-        throw new TypeError("CDR array length does not match schema");
       const buffer = new ArrayBuffer(byteLength);
       const view = new DataView(buffer);
       view.setUint16(0, 0x0001); // CDR_LE, identifier is always big-endian.
@@ -198,32 +188,6 @@ function createLayout<const Name extends string | number>(
     },
     tryDecode(buffer: ArrayBuffer): Record<Name, number> | undefined {
       return readFrame(buffer, false);
-    },
-  };
-}
-
-export function createCodec<const Name extends string>(
-  schema: readonly (readonly [Name, Scalar])[],
-) {
-  return createLayout(schema, false);
-}
-
-export function createArrayCodec(schema: readonly Scalar[]) {
-  // Number keys avoid converting decimal field names on each array access.
-  const layout = createLayout(
-    schema.map((type, index) => [index, type] as const),
-    true,
-  );
-  return {
-    byteLength: layout.byteLength,
-    encode(values: readonly number[]): ArrayBuffer {
-      return layout.encode(values);
-    },
-    decode(buffer: ArrayBuffer): number[] {
-      return layout.decode(buffer) as unknown as number[];
-    },
-    tryDecode(buffer: ArrayBuffer): number[] | undefined {
-      return layout.tryDecode(buffer) as unknown as number[] | undefined;
     },
   };
 }

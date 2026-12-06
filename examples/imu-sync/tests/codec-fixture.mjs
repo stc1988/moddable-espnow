@@ -4,7 +4,7 @@ const asModule = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const read = (path) => readTypeScript(new URL(path, import.meta.url));
 const cdrURL = asModule(await read("../../../modules/codec/cdr/cdr.ts"));
-export const { createCodec, createArrayCodec } = await import(cdrURL);
+export const { createCodec } = await import(cdrURL);
 // Independent integer/text CBOR subset for app tests; native C runs in device checks.
 const mockCBOR = `
 export let encodeCalls = 0;

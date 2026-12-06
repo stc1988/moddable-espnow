@@ -10,7 +10,7 @@ ESP-NOWはペイロードをバイト列で送受信します。どの形式で�
 | --------------------------- | --------------------------- | ------------------------------------ | -------------------------------------- |
 | [JSON](#json)               | 標準manifestに含まれる      | JSONで表現できるJavaScriptの値       | アプリ側で定義し、デコード後に検証する |
 | [CBOR](#cbor)               | `modules/codec/cbor`        | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
-| [CDR](#cdr)                 | `modules/codec/cdr`         | 数値フィールドのオブジェクト／固定長の数値配列 | 送受信で同じ固定長スキーマを共有する   |
+| [CDR](#cdr)                 | `modules/codec/cdr`         | 数値フィールドのオブジェクト | 送受信で同じ固定長スキーマを共有する   |
 | [MessagePack](#messagepack) | `modules/codec/messagepack` | JavaScriptの値                       | アプリ側で定義し、デコード後に検証する |
 
 ## ESPNow・codec・protocolの責務
@@ -31,7 +31,7 @@ CDRのスキーマはフィールドの配置と数値型を定めます。ど�
 
 JSON、CBOR、MessagePackのコーデックを使うために、CDDLやコード生成を導入する必要はありません。アプリがメッセージの構造・種類・バージョン・値の制約を定め、デコード後に検証します。TypeScriptの型だけでは受信データを検証できないため、実行時の検証処理も用意してください。次の[共通の送受信例](#共通の送受信例)は型と検証関数をアプリに直接記述する方法です。
 
-CDDLでメッセージを定義することもできますが、このリポジトリの`cbor`モジュールはCDDLの読み込みや型・検証コードの生成を提供していません。CDDLを使う場合はアプリ側で解析・生成の手順を用意し、codecにはそのアプリのメッセージを渡します。CDRでは`createCodec()`または`createArrayCodec()`にフィールドの型と並びを指定します。
+CDDLでメッセージを定義することもできますが、このリポジトリの`cbor`モジュールはCDDLの読み込みや型・検証コードの生成を提供していません。CDDLを使う場合はアプリ側で解析・生成の手順を用意し、codecにはそのアプリのメッセージを渡します。CDRでは`createCodec()`にフィールドの型と並びを指定します。
 
 [IMU同期サンプルのデータ定義](../../examples/imu-sync/SCHEMA-WORKFLOW.md)は、CDDLを使うアプリ側の実装例です。`cddlparser`で構文を解析し、サンプル専用の`schema-model.mjs`と`generate.mjs`で型・検証コードなどを生成します。生成対象は`imu-v1`と6つの整数フィールドに限られ、他のアプリのCDDLをそのまま処理する汎用の生成ツールではありません。加速度や座標と通信整数の変換は、サンプル内の通常のアプリ関数で実装しています。
 
@@ -277,15 +277,5 @@ export const { encode, decode } = codec;
 送信データは最後のフィールドで終わります。ヘッダーのオプションにはデータの末尾を4バイト境界に揃えるためのパディング長を記録します。デコード時は末尾パディング付きのデータも受け付けます。
 
 フレーム形式が不正な場合、`codec.decode(buffer)` は例外を投げ、`codec.tryDecode(buffer)` は `undefined` を返します。
-
-フィールド名が不要な場合は `createArrayCodec()` で型だけを指定できます。配列を直接入出力するため、構造体オブジェクトと配列を相互変換する必要がありません。配列の長さ、各要素の所有、数値型、整数の範囲を検証します。型の並びが同じなら、レコード用APIとバイト配置は共通です。
-
-```ts
-import { createArrayCodec } from "cdr";
-
-const codec = createArrayCodec(["uint16", "int16", "float32"]);
-const data = codec.encode([123, -10, Math.fround(1.2345)]);
-const values = codec.decode(data); // number[]
-```
 
 CBORとCDRを切り替えるアプリの例は [IMU同期サンプル](../../examples/imu-sync/README.md) を参照してください。

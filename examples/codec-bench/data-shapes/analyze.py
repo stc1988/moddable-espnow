@@ -63,6 +63,6 @@ if len(sys.argv)>2:
  for key in ('target','build','sdk_commit','protocol_version'):
   if metadata.get(key)!=baseline.get(key): print('Condition differs:',key,baseline.get(key),'->',metadata.get(key))
  for s in metadata['summary']:
-  old=next((x for x in baseline['summary'] if (x['codec'],x['case'])==({'cdr-array':'cdr'}.get(s['codec'],s['codec']),s['case'])),None)
+  old=next((x for x in baseline['summary'] if (x['codec'],x['case'])==(s['codec'],s['case'])),None)
   if old:
    print(s['case'],s['codec'],{k:f"{(s[k]/old[k]-1)*100:+.2f}%" for k in ('encode_us_per_record','decode_us_per_record','size_mean_bytes')})

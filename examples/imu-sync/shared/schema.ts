@@ -17,13 +17,13 @@ export const FIELD_RANGES = [
 ] as const;
 export const KIND = "imu";
 export const VERSION = 1;
-export const CDR_FIELD_TYPES = [
-  "uint16",
-  "int16",
-  "int16",
-  "int16",
-  "uint16",
-  "uint16",
+export const CDR_FIELDS = [
+  ["sequence", "uint16"],
+  ["ax", "int16"],
+  ["ay", "int16"],
+  ["az", "int16"],
+  ["bx", "uint16"],
+  ["by", "uint16"],
 ] as const;
 export const CBOR_MIN_BYTES = 12;
 export const CBOR_MAX_BYTES = 24;

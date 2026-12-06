@@ -15,7 +15,7 @@ export type Fields = [${fields.map(({ name }) => `${name}: number`).join(", ")}]
 export const FIELD_RANGES = [${fields.map(({ min, max }) => `[${min}, ${max}]`).join(", ")}] as const;
 export const KIND = ${JSON.stringify(schema.legacy.kind)};
 export const VERSION = ${schema.legacy.version};
-export const CDR_FIELD_TYPES = [${fields.map(({ type }) => JSON.stringify(type)).join(", ")}] as const;
+export const CDR_FIELDS = [${fields.map(({ name, type }) => `[${JSON.stringify(name)}, ${JSON.stringify(type)}]`).join(", ")}] as const;
 export const CBOR_MIN_BYTES = ${headerBytes + fields.length};
 export const CBOR_MAX_BYTES = ${headerBytes + fields.length * 3};
 

@@ -1,5 +1,5 @@
 import { decode as cborDecode, encode as cborEncode } from "cbor";
-import { createArrayCodec, createCodec } from "cdr";
+import { createCodec } from "cdr";
 import * as imuV1 from "imu-sync/cbor-v1";
 import { encode as pack, decode as unpack } from "messagepack";
 import Timer from "timer";
@@ -125,18 +125,22 @@ Timer.set(() => {
   const saved = hex(first);
   pack(Array(48).fill(65535));
   assert(hex(first) === saved, "MessagePack buffer reused");
-  const types = ["uint8", "float64", "int16", "float32"];
-  const array = createArrayCodec(types),
-    record = createCodec(types.map((t, i) => [String(i), t]));
-  const values = [255, -0, -32768, Math.fround(1.2345)];
-  roundtrip(array.encode, array.decode, values);
-  assert(
-    hex(array.encode(values)) === hex(record.encode(values)),
-    "CDR array layout differs",
-  );
-  for (const bad of [[], [256, 1, 0, 0], [1, 1, 0.5, 0], Array(4)])
-    throws(() => array.encode(bad));
-  truncated(array.encode, array.decode, values);
+  const record = createCodec([
+    ["kind", "uint8"],
+    ["reading", "float64"],
+    ["offset", "int16"],
+    ["value", "float32"],
+  ]);
+  const values = {
+    kind: 255,
+    reading: -0,
+    offset: -32768,
+    value: Math.fround(1.2345),
+  };
+  roundtrip(record.encode, record.decode, values);
+  for (const bad of [{}, { ...values, kind: 256 }, { ...values, offset: 0.5 }])
+    throws(() => record.encode(bad));
+  truncated(record.encode, record.decode, values);
   const special = createCodec([["__proto__", "uint8"]]);
   roundtrip(special.encode, special.decode, { ["__proto__"]: 5 });
   trace(`CHECKS PASS assertions=${assertions}\n`);

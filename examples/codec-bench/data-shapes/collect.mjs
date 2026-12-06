@@ -13,13 +13,13 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("./apps", import.meta.url));
-const defaultCodecs = ["json", "cbor", "cdr", "cdr-array", "messagepack"];
+const defaultCodecs = ["json", "cbor", "cdr", "messagepack"];
 const codecs = process.argv.length > 2 ? process.argv.slice(2) : defaultCodecs;
 const protocolCodecs = ["imu-cbor"];
 if (
   codecs.some((codec) => ![...defaultCodecs, ...protocolCodecs].includes(codec))
 )
-  throw new Error("Choose json, cbor, cdr, cdr-array, messagepack or imu-cbor");
+  throw new Error("Choose json, cbor, cdr, messagepack or imu-cbor");
 
 const logs = fileURLToPath(new URL("../logs", import.meta.url));
 mkdirSync(logs, { recursive: true });

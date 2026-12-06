@@ -8,7 +8,7 @@ MessagePack欄を、MPack v1.1.1を採用した実装の再計測値へ更新し
 
 スループットの単位は6値を1件とした件/秒です。整数48値のペイロードは8件として数え、サイズは48値全体のBを表示します。
 
-グラフはencode・decodeを分け、同じケースでは縦軸の上限を揃えています。CDR配列は`createArrayCodec`、MessagePackはMPack版です。
+グラフはencode・decodeを分け、同じケースでは縦軸の上限を揃えています。MessagePackはMPack版です。
 
 スループットは、丸め前の処理時間から`1,000,000 ÷ µs/件`で換算しています。バッチ内のGCを含む処理時間に基づき、タイマー間の待機時間を除いた値です。待機を含む実時間あたりの処理件数とは異なります。
 
@@ -17,17 +17,17 @@ MessagePack欄を、MPack v1.1.1を採用した実装の再計測値へ更新し
 ```mermaid
 xychart-beta
     title "整数6値 encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 4000
-    bar [1263.45, 737.86, 265.77, 485.27, 820.76]
+    bar [1263.45, 737.86, 265.77, 820.76]
 ```
 
 ```mermaid
 xychart-beta
     title "整数6値 decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 4000
-    bar [2814.44, 996.19, 196.99, 676.36, 1023.97]
+    bar [2814.44, 996.19, 196.99, 1023.97]
 ```
 
 | API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
@@ -35,7 +35,6 @@ xychart-beta
 | JSON | 1,263.45 | 2,814.44 | 31.97 |
 | CBOR | 737.86 | 996.19 | 16.94 |
 | CDR | 265.77 | 196.99 | 16.00 |
-| CDR `createArrayCodec` | 485.27 | 676.36 | 16.00 |
 | MessagePack（MPack） | 820.76 | 1,023.97 | 16.72 |
 
 ### 整数1値＋float32の5値
@@ -43,17 +42,17 @@ xychart-beta
 ```mermaid
 xychart-beta
     title "整数1値＋float32の5値 encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 3000
-    bar [557.05, 718.36, 287.95, 510.81, 806.32]
+    bar [557.05, 718.36, 287.95, 806.32]
 ```
 
 ```mermaid
 xychart-beta
     title "整数1値＋float32の5値 decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 3000
-    bar [1226.22, 943.94, 198.51, 667.97, 1019.05]
+    bar [1226.22, 943.94, 198.51, 1019.05]
 ```
 
 | API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
@@ -61,7 +60,6 @@ xychart-beta
 | JSON | 557.05 | 1,226.22 | 89.31 |
 | CBOR | 718.36 | 943.94 | 28.47 |
 | CDR | 287.95 | 198.51 | 28.00 |
-| CDR `createArrayCodec` | 510.81 | 667.97 | 28.00 |
 | MessagePack（MPack） | 806.32 | 1,019.05 | 47.94 |
 
 ### 整数48値（8件）
@@ -69,17 +67,17 @@ xychart-beta
 ```mermaid
 xychart-beta
     title "整数48値（8件） encode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 10000
-    bar [5193.78, 2252.79, 338.38, 808.44, 4991.66]
+    bar [5193.78, 2252.79, 338.38, 4991.66]
 ```
 
 ```mermaid
 xychart-beta
     title "整数48値（8件） decode スループット"
-    x-axis ["JSON", "CBOR", "CDR", "CDR配列", "MessagePack"]
+    x-axis ["JSON", "CBOR", "CDR", "MessagePack"]
     y-axis "件/秒（6値＝1件）" 0 --> 10000
-    bar [7274.50, 4941.29, 218.07, 741.49, 5592.05]
+    bar [7274.50, 4941.29, 218.07, 5592.05]
 ```
 
 | API | encode 件/秒 | decode 件/秒 | 平均 B/ペイロード |
@@ -87,14 +85,13 @@ xychart-beta
 | JSON | 5,193.78 | 7,274.50 | 248.75 |
 | CBOR | 2,252.79 | 4,941.29 | 129.50 |
 | CDR | 338.38 | 218.07 | 100.00 |
-| CDR `createArrayCodec` | 808.44 | 741.49 | 100.00 |
 | MessagePack（MPack） | 4,991.66 | 5,592.05 | 128.75 |
 
-MessagePackは各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒で計測しました。先のJS/MPack比較の「256回warm-up・128回/バッチ・5回の中央値」とは別の計測です。CDRの配列APIは汎用APIと区別してください。
+MessagePackは各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒で計測しました。先のJS/MPack比較の「256回warm-up・128回/バッチ・5回の中央値」とは別の計測です。
 
 MessagePackの出力サイズは旧JS版と同じです。浮動小数点ケースは同じfloat32精度の入力でも、MessagePackは非整数をfloat64で格納するため、改善後CBORやCDRとサイズが異なります。各実装1セッションの結果であり、小差の再現性やrelease・通信性能は未評価です。
 
-数値配列CBORの専用APIと比較アプリは削除しました。過去の記録には削除前の結果も含まれます。
+数値配列CBORとCDR配列の専用API・比較アプリは削除しました。過去の記録には削除前の結果も含まれます。
 
 詳細・元ログ・ソースは[2026-12-06 CoreS3比較記録](results/2026-12-06-cores3/README.md)に保存しています。
 
@@ -114,13 +111,11 @@ node examples/codec-bench/data-shapes/collect.mjs
 
 `messagepack` は採用済みの `messagepack/mpack` を使います。
 
-採取対象は `json`、`cbor`、`cdr`、`cdr-array`、`messagepack` です。`cdr-array` は `createArrayCodec()` を使います。専用APIと汎用APIの結果は区別して比較してください。一部だけを測る場合は、採取コマンドの末尾に対象名を指定できます。
+採取対象は `json`、`cbor`、`cdr`、`messagepack` です。一部だけを測る場合は、採取コマンドの末尾に対象名を指定できます。
 
 ```sh
 node examples/codec-bench/data-shapes/collect.mjs cbor
 ```
-
-CDR配列APIの解析結果は、対応する汎用コーデックのベースラインと比較します。数値配列の長さ・入力値・計測本体は共通です。
 
 コーデックの境界値、バイト配置、不正入力の拒否を実機で確認するアプリは `checks` にあります。xsdbで `CHECKS PASS` を確認して終了します。
 

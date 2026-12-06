@@ -5,7 +5,7 @@ import { readTypeScript } from "./typescript.mjs";
 const source = await readTypeScript(
   new URL("../modules/codec/cdr/cdr.ts", import.meta.url),
 );
-const { createCodec, createArrayCodec } = await import(
+const { createCodec } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -18,9 +18,8 @@ for (const [type, size, suffix, min, max] of [
   ["float32", 4, "Float32"],
   ["float64", 8, "Float64"],
 ]) {
-  test(`CDR ${type}: record/array wire layout, both byte orders and invalid values`, () => {
+  test(`CDR ${type}: record wire layout, both byte orders and invalid values`, () => {
     const record = createCodec([["value", type]]);
-    const array = createArrayCodec([type]);
     const values =
       min === undefined
         ? [
@@ -48,24 +47,20 @@ for (const [type, size, suffix, min, max] of [
         Uint8Array.of(0, 1, 0, (4 - (size % 4)) % 4),
       );
       assert.deepEqual(new Uint8Array(wire, 4), new Uint8Array(body));
-      assert.deepEqual(array.encode([value]), wire);
       for (const littleEndian of [true, false]) {
         const input = wire.slice(0);
         const view = new DataView(input);
         view.setUint16(0, littleEndian ? 1 : 0);
         view[`set${suffix}`](4, value, littleEndian);
         assert.deepEqual(record.decode(input), { value: expected });
-        assert.deepEqual(array.decode(input), [expected]);
       }
     }
     for (const value of [null, undefined, true, "1", 1n, [], {}]) {
       assert.throws(() => record.encode({ value }), TypeError);
-      assert.throws(() => array.encode([value]), TypeError);
     }
     if (min !== undefined)
       for (const value of [min - 1, max + 1, 0.5, NaN, Infinity, -Infinity]) {
         assert.throws(() => record.encode({ value }), RangeError);
-        assert.throws(() => array.encode([value]), RangeError);
       }
   });
 }
@@ -129,37 +124,4 @@ test("CDR schemas reject duplicate field names and preserve own properties", () 
   const codec = createCodec([["__proto__", "uint8"]]);
   const value = { ["__proto__"]: 5 };
   assert.deepEqual(codec.decode(codec.encode(value)), value);
-});
-
-test("CDR array codec preserves scalar layout, endianness and validation", () => {
-  const types = ["uint8", "float64", "int16", "float32"];
-  const codec = createArrayCodec(types);
-  const record = createCodec(types.map((type, i) => [String(i), type]));
-  const value = [255, -0, -32768, Math.fround(1.2345)];
-  assert.deepEqual(codec.encode(value), record.encode(value));
-  assert.deepEqual(codec.decode(codec.encode(value)), value);
-  const big = new ArrayBuffer(codec.byteLength);
-  const view = new DataView(big);
-  view.setUint16(0, 0);
-  view.setUint8(4, 255);
-  view.setFloat64(12, -0);
-  view.setInt16(20, -32768);
-  view.setFloat32(24, Math.fround(1.2345));
-  assert.deepEqual(codec.decode(big), value);
-  assert.equal(codec.tryDecode(big.slice(0, -1)), undefined);
-  for (const values of [
-    [],
-    [1],
-    [256, 1, 0, 1],
-    [1, 1, 32768, 1],
-    [1, 1, 0.5, 1],
-    [1, 1, 0, "1"],
-    Array(4),
-  ])
-    assert.throws(() => codec.encode(values));
-  assert.throws(
-    () => codec.encode({ length: 4, 0: 1, 1: 1, 2: 1, 3: 1 }),
-    TypeError,
-  );
-  assert.throws(() => createArrayCodec(["bad"]), TypeError);
 });
