@@ -1,0 +1,12 @@
+{
+  "build": { "NAME": "espnow-messagepack-compare" },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "$(MODDABLE)/modules/base/microseconds",
+    "../../../modules/codec/messagepack",
+    "../../../modules/codec/messagepack/mpack"
+  ],
+  "modules": {
+    "main": "./main"
+  }
+}

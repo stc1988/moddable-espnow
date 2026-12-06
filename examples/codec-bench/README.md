@@ -2,6 +2,51 @@
 
 ESP32 1台で、エンコードとデコードの処理時間を個別に測ります。計測中の処理はコーデックの呼び出しとループで、ESP-NOW通信、IMU、画面描画は使いません。
 
+## 現在採用している実装の実機結果（2026-12-06更新）
+
+MessagePack欄を、MPack v1.1.1を採用した実装の再計測値へ更新しました。JSON・CBOR・CDRは2026-12-05の改善後の記録を引き継いでいます。全行CoreS3／240 MHz／同じSDK／debug・xsdb接続で、既存の`data-shapes`ベンチを使っています。
+
+時間は6値のレコード1件あたりのµs。整数48値はペイロード全体の処理時間を8で割り、サイズは48値全体のBを表示します。
+
+### 整数6値
+
+| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+| --- | ---: | ---: | ---: |
+| JSON | 791.48 | 355.31 | 31.97 |
+| CBOR | 1,355.27 | 1,003.83 | 16.94 |
+| CBOR `encodeNumbers` | 311.84 | 1,005.39 | 16.94 |
+| CDR | 3,762.69 | 5,076.35 | 16.00 |
+| CDR `createArrayCodec` | 2,060.71 | 1,478.49 | 16.00 |
+| MessagePack（MPack） | 1,218.38 | 976.59 | 16.72 |
+
+### 整数1値＋float32の5値
+
+| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+| --- | ---: | ---: | ---: |
+| JSON | 1,795.17 | 815.52 | 89.31 |
+| CBOR | 1,392.07 | 1,059.39 | 28.47 |
+| CBOR `encodeNumbers` | 369.01 | 1,058.04 | 28.47 |
+| CDR | 3,472.82 | 5,037.59 | 28.00 |
+| CDR `createArrayCodec` | 1,957.67 | 1,497.07 | 28.00 |
+| MessagePack（MPack） | 1,240.20 | 981.31 | 47.94 |
+
+### 整数48値（8件）
+
+| API | encode µs/件 | decode µs/件 | 平均 B/ペイロード |
+| --- | ---: | ---: | ---: |
+| JSON | 192.54 | 137.47 | 248.75 |
+| CBOR | 443.89 | 202.38 | 129.50 |
+| CBOR `encodeNumbers` | 101.79 | 202.45 | 129.50 |
+| CDR | 2,955.23 | 4,585.62 | 100.00 |
+| CDR `createArrayCodec` | 1,236.96 | 1,348.63 | 100.00 |
+| MessagePack（MPack） | 200.33 | 178.83 | 128.75 |
+
+MessagePackは各ケース32入力、1コールバックあたり6値×8件（整数48値では1ペイロード）、encode・decode各10秒以上、安定化・baseline・各回復5秒で計測しました。先のJS/MPack比較の「256回warm-up・128回/バッチ・5回の中央値」とは別の計測です。CBORの数値配列専用APIとCDRの配列APIは汎用APIと区別してください。
+
+MessagePackの出力サイズは旧JS版と同じです。浮動小数点ケースは同じfloat32精度の入力でも、MessagePackは非整数をfloat64で格納するため、改善後CBORやCDRとサイズが異なります。各実装1セッションの結果であり、小差の再現性やrelease・通信性能は未評価です。
+
+詳細・元ログ・ソースは[2026-12-06 CoreS3比較記録](results/2026-12-06-cores3/README.md)に保存しています。
+
 ## データ特性別の比較とベースライン
 
 [2026-12-05 改善実験](results/2026-12-05-optimization/README.md)に、CBOR・CDRの採用変更とMessagePackの不採用案の実測値を保存しています。
@@ -15,6 +60,8 @@ node examples/codec-bench/data-shapes/collect.mjs
 ```
 
 結果の解析とベースラインとの差分表示は、リンク先の手順を参照してください。
+
+`messagepack` は採用済みの `messagepack/mpack` を使います。
 
 採取対象は `json`、`cbor`、`cbor-numbers`、`cdr`、`cdr-array`、`messagepack` です。`cbor-numbers` は数値配列専用の `encodeNumbers()`、`cdr-array` は `createArrayCodec()` を使います。専用APIと汎用APIの結果は区別して比較してください。一部だけを測る場合は、採取コマンドの末尾に対象名を指定できます。
 
@@ -83,6 +130,7 @@ node examples/codec-bench/collect.mjs
 - `data-shapes/`: 整数・浮動小数点・配列長を変えた計測アプリ、収集、解析。
 - `imu-packet/`: IMU通信パケット全体の計測本体。`data-shapes/apps/imu-*` から形式を選択する。
 - `checks/`: 実機上でのコーデック検証。
+- [messagepack-compare/](messagepack-compare/README.md): JS版とMPack Native版のsimulator比較、互換性検証、ログ収集。
 - `tests/`: 計測処理と解析のホストテスト。
 - `results/<日付・条件>/`: 保存済みの計測記録。ベースラインか実験結果かは各READMEに記載する。
 - `logs/`: 再計測時の作業ログ（Git管理外）。

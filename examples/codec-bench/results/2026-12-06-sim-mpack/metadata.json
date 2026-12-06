@@ -1,0 +1,42 @@
+{
+  "captured_at": "2026-12-06T02:45:22.084Z",
+  "target": "sim",
+  "build": "debug -dl",
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro"
+  },
+  "node": "v22.12.0",
+  "sdk_path": "/Users/satoshi/Projects/moddable",
+  "sdk_commit": "394e7a365b19ef888f8cf61f717019dfc466f42a",
+  "sdk_status": "",
+  "repo_commit": "ab12676cdd03a206fa087f47c69951b8fde1f117",
+  "repo_status": "M examples/codec-bench/README.md\n M modules/codec/README.md\n M tsconfig.json\n?? examples/codec-bench/messagepack-compare/\n?? modules/codec/messagepack/mpack/\n?? tests/messagepack-native/",
+  "source_hashes": {
+    "manifest.json": "fb93da24b58e137725bc117d79119c60d3ee67308bf71082bba9c8721cfa1392",
+    "messagepack.ts": "4fbe9263a66d214ca0cdc7ffea6d2d3b35e050adb57d3568f4e4c4639166219b",
+    "mpack/manifest.json": "3aeba62e212a66a097c36495df8deee7fdd6fd70d93cb6dc9cf4460472d5d2f4",
+    "mpack/messagepack.c": "31221ce49455fd3eee149ef1ed6c4fd0d59f1ba402ad727370d2d65b2e939729",
+    "mpack/messagepack.ts": "2e8eb857cc8be1fcad6c39173e7c356cc769ed9fb492fa8111af92a7be536ebc",
+    "mpack/mpack-build.c": "83f742a5e346cc8bbea3f727476799c3a677572d91e404dde44080c4699e7f97",
+    "mpack/mpack-options.h": "638fdcf3e29a9aa23611d56ba1f4127eb596d3d6665a735f6215f28d6068226b",
+    "mpack/vendor/mpack/LICENSE": "260ffd3e123c24170cffccdc509ffd9339e71479735c080a3bf7db2da0b9331d",
+    "mpack/vendor/mpack/README.md": "94bdaa1ca394e0772b6a61fff7115cbab9371fadd638b2303228c24e936e58ab",
+    "mpack/vendor/mpack/mpack.c": "632d75e3297fc7e6d10b8ee23e34961c18cd65b2f88eb5d3501512cdce1d2ca9",
+    "mpack/vendor/mpack/mpack.h": "ff46492dbfe3edd51bf44fdd228e39151d7ea3b68df6469d90631aae015fcf79"
+  },
+  "test_hashes": {
+    "checks.js": "3904c438cc65be01ed7ed7605b76cbbbb603015083234af06cbbf7016628c437",
+    "main.js": "bfd3c5eef44c20c2506946736b10eea893cb3f7d6d57c50736fe0a4a4ca6edfc",
+    "manifest.json": "57fc637fc5c14415ecd68155dae2aa2ca94e8c1dc9c002f04c4c5b125c221a6c"
+  },
+  "harness_hashes": {
+    "README.md": "c368457e3966eac5a69e77896ec302e7388d11e8de205a6693deb335a32ab093",
+    "collect.mjs": "1a769cc979851f358da9361170dc9a0cb7e351115f4db11b75e027323ab09a15",
+    "main.js": "d3e93b9b2de9a98a03b2f5d41f2fb57060fcee1ae11131f8daa89e78130ffa88",
+    "manifest.json": "d803bc285d10784b30670735b33831503a2befe3bc41cad89e250aadc7fef45a"
+  },
+  "build_output": "/var/folders/5w/vzfzs0rs18vbxbdkvpmqsyq00000gn/T/espnow-mpack-f2xY8Q"
+}

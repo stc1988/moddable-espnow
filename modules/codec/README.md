@@ -211,7 +211,7 @@ IMU-syncの `"imu"` のような文字列識別子を含む配列には、汎用
 
 ## MessagePack
 
-Moddable XS向けのMessagePackコーデックです。IDLやコード生成は不要で、外部コンポーネントなしで利用できます。[MessagePack仕様](https://github.com/msgpack/msgpack/blob/master/spec.md)の基本型に対応し、拡張型は対象外です。
+Moddable XS向けのMessagePackコーデックです。既定はTypeScriptによるJS実装です。IDLやコード生成は不要で、外部コンポーネントなしで利用できます。[MessagePack仕様](https://github.com/msgpack/msgpack/blob/master/spec.md)の基本型に対応し、拡張型は対象外です。
 
 アプリのmanifestに追加します。
 
@@ -234,6 +234,32 @@ export { encode, decode } from "messagepack";
 - ネストはルートを深さ0として最大16階層です。`undefined`、疎配列の穴、循環参照、`Date`、`Map`、拡張型（Timestampを含む）は対象外です。未対応の値、不正な入力、途中で切れた入力、末尾の余分なデータは例外になります。
 
 メッセージの必須項目や値の範囲は、CBORと同様にアプリのprotocolで検証してください。
+
+### MPackによるNative版
+
+`messagepack/mpack` はMPack v1.1.1を使うXS Native実装です。JS版と同じ
+`encode`／`decode` APIと数値表現・検証方針を持ちます。配列・マップの走査と
+MessagePackの読み書きをCで行い、文字列変換とJSオブジェクトの検証にはJSの
+ヘルパーを使います。MPackのCソースは同梱しており、IDF componentの取得は不要です。
+
+```json
+{
+  "include": ["./path/to/moddable-espnow/modules/codec/messagepack/mpack"]
+}
+```
+
+```ts
+export { encode, decode } from "messagepack/mpack";
+```
+
+JS版とNative版は別名なので、同じアプリに両方をincludeして比較できます。
+既存の `messagepack` importの実装は変更しません。Native版の検証済み環境と
+計測結果は[比較ベンチマーク](../../examples/codec-bench/messagepack-compare/README.md)を参照してください。
+
+MPackはMITライセンスです。同梱ソースの著作権表示と
+[ライセンス全文](messagepack/mpack/vendor/mpack/LICENSE)を保持し、組み込んだ
+ファームウェアを配布するときも第三者ライセンス文書などに含めてください。
+この義務によってアプリのソース公開が必要になることはありません。
 
 ## CDR
 

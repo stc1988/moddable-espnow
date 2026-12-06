@@ -1,0 +1,14 @@
+{
+  "build": { "NAME": "espnow-messagepack-native-tests" },
+  "creation": {
+    "chunk": { "initial": 1048576, "incremental": 262144 },
+    "heap": { "initial": 65536, "incremental": 16384 },
+    "stack": 1024
+  },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "../../modules/codec/messagepack",
+    "../../modules/codec/messagepack/mpack"
+  ],
+  "modules": { "main": "./main", "messagepack-checks": "./checks" }
+}

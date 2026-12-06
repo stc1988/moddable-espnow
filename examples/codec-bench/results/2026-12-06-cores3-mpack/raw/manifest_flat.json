@@ -1,0 +1,457 @@
+{
+	"config": {
+		"screen": "ili9341",
+		"format": "RGB565BE",
+		"driverRotation": 0,
+		"camera": {
+			"frameSize": "QVGA"
+		},
+		"virtualButton": false,
+		"startupSound": "bflatmajor.maud",
+		"enablePowerButton": false,
+		"rotation": 0
+	},
+	"creation": {
+		"static": 0,
+		"chunk": {
+			"initial": 78848,
+			"incremental": 0
+		},
+		"heap": {
+			"initial": 4928,
+			"incremental": 0
+		},
+		"stack": 512,
+		"keys": {
+			"initial": 32,
+			"incremental": 32,
+			"name": 53,
+			"symbol": 3
+		},
+		"parser": {
+			"buffer": 1024,
+			"table": 17
+		},
+		"main": "main",
+		"nativeStack": 0
+	},
+	"defines": {
+		"ili9341": {
+			"width": 320,
+			"height": 240,
+			"hz": 40000000,
+			"cs_pin": 3,
+			"dc_pin": 35,
+			"spi_port": "SPI3_HOST",
+			"registers": [
+				"0x01, 0,",
+				"0xC8, 3, 0xFF, 0x93, 0x42,",
+				"0xC0, 2, 0x12, 0x12,",
+				"0xC1, 1, 0x03,",
+				"0xB0, 1, 0xE0,",
+				"0xF6, 3, 0x00, 0x01, 0x01,",
+				"0x36, 1, 0x08,",
+				"0x3A, 1, 0x55,",
+				"0xB6, 3, 0x08, 0x82, 0x27,",
+				"0xE0, 15, 0x00 ,0x0C ,0x11 ,0x04 ,0x11 ,0x08 ,0x37 ,0x89 ,0x4C ,0x06 ,0x0C ,0x0A ,0x2E ,0x34 ,0x0F,",
+				"0xE1, 15 ,0x00 ,0x0B ,0x11 ,0x05 ,0x13 ,0x09 ,0x33 ,0x67 ,0x48 ,0x07 ,0x0E ,0x0B ,0x2E ,0x33 ,0x0F,",
+				"0x11, 0,",
+				"0x29, 0,",
+				"0x21, 0,",
+				"0xFF, 0"
+			]
+		},
+		"i2c": {
+			"sda_pin": 2,
+			"scl_pin": 1
+		},
+		"spi": {
+			"mosi_pin": 37,
+			"sck_pin": 36
+		},
+		"sdcard": {
+			"cs": 4,
+			"miso": 35,
+			"mosi": 37,
+			"sck": 36,
+			"spi_port": "SPI3_HOST"
+		},
+		"ft6206": {
+			"width": 320,
+			"height": 280,
+			"hz": 100000,
+			"sda": 12,
+			"scl": 11,
+			"threshold": 128,
+			"flipX": false,
+			"flipY": false,
+			"fitX": false,
+			"fitY": false
+		},
+		"audioOut": {
+			"bitsPerSample": 16,
+			"numChannels": 1,
+			"sampleRate": 24000,
+			"volume_divider": 1,
+			"i2s": {
+				"num": 1,
+				"slot": "I2S_STD_SLOT_LEFT",
+				"bitsPerSample": 16,
+				"bck_pin": 34,
+				"lr_pin": 33,
+				"mck_pin": 0,
+				"dataout_pin": 13
+			}
+		},
+		"audioIn": {
+			"sampleRate": 16000,
+			"bitsPerSample": 16,
+			"numChannels": 2,
+			"i2s": {
+				"num": 1,
+				"slot": "I2S_STD_SLOT_BOTH",
+				"format_i2s": 1,
+				"bck_pin": 34,
+				"lr_pin": 33,
+				"mck_pin": 0,
+				"datain": 14
+			}
+		},
+		"camera": {
+			"powerdown": -1,
+			"reset": -1,
+			"xclk": 2,
+			"pclk": 45,
+			"href": 38,
+			"vsync": 46,
+			"scl": 11,
+			"sda": 12,
+			"i2c_port": 1,
+			"d0": 39,
+			"d1": 40,
+			"d2": 41,
+			"d3": 42,
+			"d4": 15,
+			"d5": 16,
+			"d6": 48,
+			"d7": 47
+		},
+		"ECMA419": {
+			"enabled": 1
+		}
+	},
+	"dependency": [
+		{
+			"idf": "esp_driver_i2s"
+		},
+		{
+			"idf": "esp_driver_spi"
+		},
+		{
+			"idf": "esp_driver_i2c"
+		},
+		{
+			"idf": "esp_driver_gptimer"
+		}
+	],
+	"data": {},
+	"modules": {
+		"*": [
+			"/Users/satoshi/Projects/moddable/modules/files/resource/*",
+			"/Users/satoshi/Projects/moddable/typings/*",
+			"/Users/satoshi/Projects/moddable/typings/ble/*",
+			"/Users/satoshi/Projects/moddable/modules/embedded/common/builtinCommon",
+			"/Users/satoshi/Projects/moddable/modules/pins/spi/esp32/*",
+			"/Users/satoshi/Projects/moddable/modules/drivers/ili9341/*",
+			"/Users/satoshi/Projects/moddable/modules/pins/digital/esp32/modGPIO",
+			"/Users/satoshi/Projects/moddable/modules/embedded/common/builtinCommon",
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/esp32/*",
+			"/Users/satoshi/Projects/moddable/build/devices/esp32/targets/m5stack_cores3/M5StackCoreS3Touch",
+			"/Users/satoshi/Projects/moddable/modules/base/time/*",
+			"/Users/satoshi/Projects/moddable/modules/base/time/esp/*",
+			"/Users/satoshi/Projects/moddable/modules/base/timer/*",
+			"/Users/satoshi/Projects/moddable/modules/base/timer/mc/*",
+			"/Users/satoshi/Projects/moddable/modules/pins/digital/esp32/modGPIO",
+			"/Users/satoshi/Projects/moddable/modules/embedded/common/builtinCommon",
+			"/Users/satoshi/Projects/moddable/modules/base/instrumentation/modInstrumentation",
+			"/Users/satoshi/Projects/moddable/modules/network/socket/lwip/modLwipSafe",
+			"/Users/satoshi/Projects/moddable-espnow/modules/codec/messagepack/mpack/mpack-build",
+			"/Users/satoshi/Projects/moddable-espnow/modules/codec/messagepack/mpack/mpack-options.h",
+			"/Users/satoshi/Projects/moddable-espnow/modules/codec/messagepack/mpack/vendor/mpack/mpack.h"
+		],
+		"commodetto/*": [
+			"/Users/satoshi/Projects/moddable/typings/commodetto/*"
+		],
+		"config/*": [
+			"/Users/satoshi/Projects/moddable/typings/config/*"
+		],
+		"dns/*": [
+			"/Users/satoshi/Projects/moddable/typings/dns/*"
+		],
+		"mc/*": [
+			"/Users/satoshi/Projects/moddable/typings/mc/*"
+		],
+		"mod/*": [
+			"/Users/satoshi/Projects/moddable/typings/mod/*"
+		],
+		"pins/*": [
+			"/Users/satoshi/Projects/moddable/typings/pins/*"
+		],
+		"piu/*": [
+			"/Users/satoshi/Projects/moddable/typings/piu/*"
+		],
+		"ssl/*": [
+			"/Users/satoshi/Projects/moddable/typings/ssl/*"
+		],
+		"text/*": [
+			"/Users/satoshi/Projects/moddable/typings/text/*"
+		],
+		"embedded:io/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/*"
+		],
+		"embedded:io/audio/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/audio/*"
+		],
+		"embedded:io/image/in/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/image/in/*"
+		],
+		"embedded:io/bluetoothle/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/ble/*"
+		],
+		"embedded:crypt/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_crypt/*"
+		],
+		"embedded:io/socket/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/socket/*"
+		],
+		"embedded:io/socket/tcp/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_io/socket/tcp/*"
+		],
+		"embedded:network/http/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/http/*"
+		],
+		"embedded:network/http/server/route/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/http/server/route/*"
+		],
+		"embedded:network/http/server/route/ws/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/http/server/route/ws/*"
+		],
+		"embedded:network/mqtt/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/mqtt/*"
+		],
+		"embedded:network/websocket/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/websocket/*"
+		],
+		"embedded:network/dns/server/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/dns/server/*"
+		],
+		"embedded:network/dns/resolver/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/dns/resolver/*"
+		],
+		"embedded:network/interface/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/interface/*"
+		],
+		"embedded:network/interface/wifi/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/interface/wifi/*"
+		],
+		"embedded:network/ntp/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/ntp/*"
+		],
+		"embedded:network/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_network/*"
+		],
+		"embedded:*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded/*"
+		],
+		"embedded:storage/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded/storage/*"
+		],
+		"embedded:RTC/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded/RTC/*"
+		],
+		"mqtt/js": [
+			"/Users/satoshi/Projects/moddable/typings/mqtt/js"
+		],
+		"headers": [
+			"/Users/satoshi/Projects/moddable/typings/web/headers"
+		],
+		"fetch": [
+			"/Users/satoshi/Projects/moddable/typings/web/fetch"
+		],
+		"web/fetch/streams": [
+			"/Users/satoshi/Projects/moddable/typings/web/fetch-streams"
+		],
+		"structuredClone": [
+			"/Users/satoshi/Projects/moddable/typings/web/structuredClone"
+		],
+		"url": [
+			"/Users/satoshi/Projects/moddable/typings/web/url"
+		],
+		"webstorage": [
+			"/Users/satoshi/Projects/moddable/typings/web/webstorage"
+		],
+		"web-bluetooth": [
+			"/Users/satoshi/Projects/moddable/typings/web/bluetooth"
+		],
+		"web/serial": [
+			"/Users/satoshi/Projects/moddable/typings/web/serial"
+		],
+		"web/abortsignal": [
+			"/Users/satoshi/Projects/moddable/typings/web/abortsignal"
+		],
+		"web/console": [
+			"/Users/satoshi/Projects/moddable/typings/web/console"
+		],
+		"web/decompressionstream": [
+			"/Users/satoshi/Projects/moddable/typings/web/decompressionstream"
+		],
+		"eventsource": [
+			"/Users/satoshi/Projects/moddable/typings/web/eventsource"
+		],
+		"web/eventsource": [
+			"/Users/satoshi/Projects/moddable/typings/web/eventsource"
+		],
+		"web/streams": [
+			"/Users/satoshi/Projects/moddable/typings/web/streams"
+		],
+		"web/timer": [
+			"/Users/satoshi/Projects/moddable/typings/web/timers"
+		],
+		"web/textdecoderstream": [
+			"/Users/satoshi/Projects/moddable/typings/web/textdecoderstream"
+		],
+		"web/textencoderstream": [
+			"/Users/satoshi/Projects/moddable/typings/web/textencoderstream"
+		],
+		"WebSocket": [
+			"/Users/satoshi/Projects/moddable/typings/web/websocket"
+		],
+		"web/websocket": [
+			"/Users/satoshi/Projects/moddable/typings/web/websocket"
+		],
+		"web/websocketstream": [
+			"/Users/satoshi/Projects/moddable/typings/web/websocketstream"
+		],
+		"worker": [
+			"/Users/satoshi/Projects/moddable/typings/web/worker"
+		],
+		"embedded:provider/*": [
+			"/Users/satoshi/Projects/moddable/typings/embedded_provider/*"
+		],
+		"embedded:io/audio/out": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/audio/out/esp32/audioout-esp32",
+			"/Users/satoshi/Projects/moddable/build/devices/esp32/targets/m5stack_cores3/M5StackCoreS3AudioOut"
+		],
+		"commodetto/Bitmap": [
+			"/Users/satoshi/Projects/moddable/modules/commodetto/commodettoBitmap"
+		],
+		"embedded:sensor/Touch/FT6x06": [
+			"/Users/satoshi/Projects/moddable/modules/drivers/sensors/ft6206/ft6206_async"
+		],
+		"embedded:sensor/Accelerometer-Gyroscope-Magnetometer/BMI270": [
+			"/Users/satoshi/Projects/moddable/modules/drivers/sensors/bmi270/bmi270"
+		],
+		"embedded:peripheral/Power/axp2101": [
+			"/Users/satoshi/Projects/moddable/modules/drivers/peripherals/axp2101/axp2101"
+		],
+		"embedded:RTC/BM8563": [
+			"/Users/satoshi/Projects/moddable/modules/drivers/peripherals/bm8563/bm8563"
+		],
+		"embedded:io/i2c": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/_i2c"
+		],
+		"config/i2c-async": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/i2c_async"
+		],
+		"embedded:io/smbus": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/smbus"
+		],
+		"config/smbus-async": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/smbus_async"
+		],
+		"config/i2c": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/i2c/config"
+		],
+		"setup/target": [
+			"/Users/satoshi/Projects/moddable/build/devices/esp32/targets/m5stack_cores3/setup-target"
+		],
+		"embedded:io/audio/out-original": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/io/audio/out/esp32/*"
+		],
+		"lockdown/device": [
+			"/Users/satoshi/Projects/moddable/modules/embedded/system/lockdowndevice"
+		],
+		"embedded:provider/builtin": [
+			"/Users/satoshi/Projects/moddable/build/devices/esp32/targets/m5stack_cores3/host/provider"
+		],
+		"config/microseconds": [
+			"/Users/satoshi/Projects/moddable/modules/base/microseconds/microseconds"
+		],
+		"text/encoder": [
+			"/Users/satoshi/Projects/moddable/modules/data/text/encoder/textencoder"
+		],
+		"text/decoder": [
+			"/Users/satoshi/Projects/moddable/modules/data/text/decoder/textdecoder"
+		],
+		"messagepack": [
+			"/Users/satoshi/Projects/moddable-espnow/modules/codec/messagepack/messagepack"
+		],
+		"messagepack/mpack": [
+			"/Users/satoshi/Projects/moddable-espnow/modules/codec/messagepack/mpack/messagepack"
+		],
+		"main": [
+			"/Users/satoshi/Projects/moddable-espnow/examples/codec-bench/messagepack-compare/main"
+		]
+	},
+	"resources": {
+		"*": [
+			"/Users/satoshi/Projects/moddable/examples/assets/sounds/bflatmajor"
+		]
+	},
+	"ble": {},
+	"recipes": {},
+	"preload": [
+		"Resource",
+		"embedded:io/audio/out",
+		"commodetto/Bitmap",
+		"ili9341",
+		"embedded:sensor/Touch/FT6x06",
+		"embedded:sensor/Accelerometer-Gyroscope-Magnetometer/BMI270",
+		"embedded:peripheral/Power/axp2101",
+		"embedded:RTC/BM8563",
+		"embedded:io/i2c",
+		"embedded:io/smbus",
+		"config/i2c",
+		"config/i2c-async",
+		"config/smbus-async",
+		"M5StackCoreS3Touch",
+		"setup/target",
+		"time",
+		"timer",
+		"lockdown/device",
+		"embedded:provider/builtin",
+		"config/microseconds",
+		"text/encoder",
+		"text/decoder"
+	],
+	"strip": "*",
+	"commonjs": [],
+	"errors": [],
+	"warnings": [],
+	"run": {},
+	"typescript": {
+		"compiler": "tsc",
+		"tsconfig": {
+			"compilerOptions": {
+				"types": [
+					"/Users/satoshi/Projects/moddable/typings/xs",
+					"/Users/satoshi/Projects/moddable/typings/global"
+				]
+			}
+		}
+	},
+	"esp32Config": {},
+	"zephyrConfig": {},
+	"zephyrShields": {},
+	"zephyrOverlay": {}
+}

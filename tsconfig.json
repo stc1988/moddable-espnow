@@ -20,6 +20,7 @@
       "cdr": ["./modules/codec/cdr/cdr.ts"],
       "json": ["./modules/codec/json/json.ts"],
       "messagepack": ["./modules/codec/messagepack/messagepack.ts"],
+      "messagepack/mpack": ["./modules/codec/messagepack/mpack/messagepack.ts"],
       "bench-codec": ["./examples/codec-bench/cdr/codec.ts"],
       "imu-sync": ["./examples/imu-sync/shared/protocol.ts"],
       "imu-sync/array-protocol": [

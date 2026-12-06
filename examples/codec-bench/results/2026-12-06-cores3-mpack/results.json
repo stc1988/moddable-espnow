@@ -1,0 +1,1125 @@
+{
+  "metadata": {
+    "captured_at": "2026-12-06T02:53:11.695Z",
+    "target": "esp32/m5stack_cores3",
+    "build": "debug -dl",
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "arch": "arm64",
+      "cpu": "Apple M2 Pro"
+    },
+    "node": "v22.12.0",
+    "sdk_path": "/Users/satoshi/Projects/moddable",
+    "sdk_commit": "394e7a365b19ef888f8cf61f717019dfc466f42a",
+    "sdk_status": "",
+    "repo_commit": "ab12676cdd03a206fa087f47c69951b8fde1f117",
+    "repo_status": "M examples/codec-bench/README.md\n A examples/codec-bench/messagepack-compare/README.md\n A examples/codec-bench/messagepack-compare/collect.mjs\n A examples/codec-bench/messagepack-compare/main.js\n A examples/codec-bench/messagepack-compare/manifest.json\n A examples/codec-bench/results/2026-12-06-sim-mpack/README.md\n A examples/codec-bench/results/2026-12-06-sim-mpack/metadata.json\n A examples/codec-bench/results/2026-12-06-sim-mpack/raw/benchmark.jsonl.gz\n A examples/codec-bench/results/2026-12-06-sim-mpack/raw/checks.jsonl.gz\n A examples/codec-bench/results/2026-12-06-sim-mpack/results.json\n A examples/codec-bench/results/2026-12-06-sim-mpack/source-snapshot.tar.gz\n M modules/codec/README.md\n A modules/codec/messagepack/mpack/manifest.json\n A modules/codec/messagepack/mpack/messagepack.c\n A modules/codec/messagepack/mpack/messagepack.ts\n A modules/codec/messagepack/mpack/mpack-build.c\n A modules/codec/messagepack/mpack/mpack-options.h\n A modules/codec/messagepack/mpack/vendor/mpack/LICENSE\n A modules/codec/messagepack/mpack/vendor/mpack/README.md\n A modules/codec/messagepack/mpack/vendor/mpack/mpack.c\n A modules/codec/messagepack/mpack/vendor/mpack/mpack.h\n A tests/messagepack-native/checks.js\n A tests/messagepack-native/main.js\n A tests/messagepack-native/manifest.json\n M tsconfig.json",
+    "source_hashes": {
+      "manifest.json": "fb93da24b58e137725bc117d79119c60d3ee67308bf71082bba9c8721cfa1392",
+      "messagepack.ts": "4fbe9263a66d214ca0cdc7ffea6d2d3b35e050adb57d3568f4e4c4639166219b",
+      "mpack/manifest.json": "3aeba62e212a66a097c36495df8deee7fdd6fd70d93cb6dc9cf4460472d5d2f4",
+      "mpack/messagepack.c": "31221ce49455fd3eee149ef1ed6c4fd0d59f1ba402ad727370d2d65b2e939729",
+      "mpack/messagepack.ts": "2e8eb857cc8be1fcad6c39173e7c356cc769ed9fb492fa8111af92a7be536ebc",
+      "mpack/mpack-build.c": "83f742a5e346cc8bbea3f727476799c3a677572d91e404dde44080c4699e7f97",
+      "mpack/mpack-options.h": "638fdcf3e29a9aa23611d56ba1f4127eb596d3d6665a735f6215f28d6068226b",
+      "mpack/vendor/mpack/LICENSE": "260ffd3e123c24170cffccdc509ffd9339e71479735c080a3bf7db2da0b9331d",
+      "mpack/vendor/mpack/README.md": "94bdaa1ca394e0772b6a61fff7115cbab9371fadd638b2303228c24e936e58ab",
+      "mpack/vendor/mpack/mpack.c": "632d75e3297fc7e6d10b8ee23e34961c18cd65b2f88eb5d3501512cdce1d2ca9",
+      "mpack/vendor/mpack/mpack.h": "ff46492dbfe3edd51bf44fdd228e39151d7ea3b68df6469d90631aae015fcf79"
+    },
+    "test_hashes": {
+      "checks.js": "3904c438cc65be01ed7ed7605b76cbbbb603015083234af06cbbf7016628c437",
+      "main.js": "bfd3c5eef44c20c2506946736b10eea893cb3f7d6d57c50736fe0a4a4ca6edfc",
+      "manifest.json": "57fc637fc5c14415ecd68155dae2aa2ca94e8c1dc9c002f04c4c5b125c221a6c"
+    },
+    "harness_hashes": {
+      "README.md": "c368457e3966eac5a69e77896ec302e7388d11e8de205a6693deb335a32ab093",
+      "collect.mjs": "1a769cc979851f358da9361170dc9a0cb7e351115f4db11b75e027323ab09a15",
+      "main.js": "d3e93b9b2de9a98a03b2f5d41f2fb57060fcee1ae11131f8daa89e78130ffa88",
+      "manifest.json": "d803bc285d10784b30670735b33831503a2befe3bc41cad89e250aadc7fef45a"
+    },
+    "build_output": "/Users/satoshi/Projects/moddable/build",
+    "esp_idf": "v6.1",
+    "device": "M5Stack CoreS3",
+    "compatibility_scope": "128 benchmark inputs; full boundary suite not run on hardware",
+    "upload_port": "/dev/cu.usbmodem1101",
+    "collector_sha256": "5b025b3ed845d7ceb98d9526ab46b4b3da3ce41a53a35a67abf600919dfe2c1d"
+  },
+  "events": [
+    {
+      "event": "validated",
+      "case": "integer6",
+      "samples": 32,
+      "size_mean": 16.71875
+    },
+    {
+      "event": "validated",
+      "case": "float6",
+      "samples": 32,
+      "size_mean": 47.9375
+    },
+    {
+      "event": "validated",
+      "case": "integer48",
+      "samples": 32,
+      "size_mean": 128.75
+    },
+    {
+      "event": "validated",
+      "case": "object",
+      "samples": 32,
+      "size_mean": 68.34375
+    },
+    {
+      "event": "start",
+      "rounds": 5,
+      "active_us": 200000,
+      "batch": 128,
+      "scope": "same XS VM, debug build; numeric inputs match data-shapes benchmark; no radio/display"
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 0,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 477236,
+      "us_per_payload": 3728.40625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 0,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 329920,
+      "us_per_payload": 1288.75
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 0,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 312114,
+      "us_per_payload": 2438.390625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 0,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 257470,
+      "us_per_payload": 1005.7421875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 1,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 333164,
+      "us_per_payload": 1301.421875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 1,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 424679,
+      "us_per_payload": 3317.8046875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 1,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 255133,
+      "us_per_payload": 996.61328125
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 1,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 331444,
+      "us_per_payload": 2589.40625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 2,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 426662,
+      "us_per_payload": 3333.296875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 2,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 339348,
+      "us_per_payload": 1325.578125
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 2,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 304988,
+      "us_per_payload": 2382.71875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 2,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 256666,
+      "us_per_payload": 1002.6015625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 3,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 335321,
+      "us_per_payload": 1309.84765625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 3,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 458741,
+      "us_per_payload": 3583.9140625
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 3,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 255700,
+      "us_per_payload": 998.828125
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 3,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 304769,
+      "us_per_payload": 2381.0078125
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 4,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 457880,
+      "us_per_payload": 3577.1875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 4,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 336083,
+      "us_per_payload": 1312.82421875
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 4,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 284129,
+      "us_per_payload": 2219.7578125
+    },
+    {
+      "event": "result",
+      "case": "integer6",
+      "round": 4,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 263296,
+      "us_per_payload": 1028.5
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 0,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 417661,
+      "us_per_payload": 3262.9765625
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 0,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 369308,
+      "us_per_payload": 1442.609375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 0,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 286161,
+      "us_per_payload": 2235.6328125
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 0,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 263208,
+      "us_per_payload": 1028.15625
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 1,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 368159,
+      "us_per_payload": 1438.12109375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 1,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 468045,
+      "us_per_payload": 3656.6015625
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 1,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 260572,
+      "us_per_payload": 1017.859375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 1,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 288672,
+      "us_per_payload": 2255.25
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 2,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 423586,
+      "us_per_payload": 3309.265625
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 2,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 368231,
+      "us_per_payload": 1438.40234375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 2,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 286287,
+      "us_per_payload": 2236.6171875
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 2,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 262590,
+      "us_per_payload": 1025.7421875
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 3,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 334112,
+      "us_per_payload": 1305.125
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 3,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 475335,
+      "us_per_payload": 3713.5546875
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 3,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 259647,
+      "us_per_payload": 1014.24609375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 3,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 306698,
+      "us_per_payload": 2396.078125
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 4,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 423136,
+      "us_per_payload": 3305.75
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 4,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 334172,
+      "us_per_payload": 1305.359375
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 4,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 306343,
+      "us_per_payload": 2393.3046875
+    },
+    {
+      "event": "result",
+      "case": "float6",
+      "round": 4,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 256,
+      "active_us": 265798,
+      "us_per_payload": 1038.2734375
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 0,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 2329328,
+      "us_per_payload": 18197.875
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 0,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 209814,
+      "us_per_payload": 1639.171875
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 0,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1094601,
+      "us_per_payload": 8551.5703125
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 0,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 263534,
+      "us_per_payload": 2058.859375
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 1,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 209487,
+      "us_per_payload": 1636.6171875
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 1,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 2329126,
+      "us_per_payload": 18196.296875
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 1,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 263973,
+      "us_per_payload": 2062.2890625
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 1,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1097163,
+      "us_per_payload": 8571.5859375
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 2,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 2353820,
+      "us_per_payload": 18389.21875
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 2,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 211009,
+      "us_per_payload": 1648.5078125
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 2,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1093484,
+      "us_per_payload": 8542.84375
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 2,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 265184,
+      "us_per_payload": 2071.75
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 3,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 210432,
+      "us_per_payload": 1644
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 3,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 2359987,
+      "us_per_payload": 18437.3984375
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 3,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 263572,
+      "us_per_payload": 2059.15625
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 3,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1067250,
+      "us_per_payload": 8337.890625
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 4,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 2359477,
+      "us_per_payload": 18433.4140625
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 4,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 211236,
+      "us_per_payload": 1650.28125
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 4,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1068452,
+      "us_per_payload": 8347.28125
+    },
+    {
+      "event": "result",
+      "case": "integer48",
+      "round": 4,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 264988,
+      "us_per_payload": 2070.21875
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 0,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1857088,
+      "us_per_payload": 14508.5
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 0,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 966931,
+      "us_per_payload": 7554.1484375
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 0,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1294312,
+      "us_per_payload": 10111.8125
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 0,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 606163,
+      "us_per_payload": 4735.6484375
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 1,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 967047,
+      "us_per_payload": 7555.0546875
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 1,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1827750,
+      "us_per_payload": 14279.296875
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 1,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 618883,
+      "us_per_payload": 4835.0234375
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 1,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1290810,
+      "us_per_payload": 10084.453125
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 2,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1830293,
+      "us_per_payload": 14299.1640625
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 2,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 989744,
+      "us_per_payload": 7732.375
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 2,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1293852,
+      "us_per_payload": 10108.21875
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 2,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 606357,
+      "us_per_payload": 4737.1640625
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 3,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 991441,
+      "us_per_payload": 7745.6328125
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 3,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1829952,
+      "us_per_payload": 14296.5
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 3,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 620357,
+      "us_per_payload": 4846.5390625
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 3,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1292770,
+      "us_per_payload": 10099.765625
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 4,
+      "direction": "encode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1830694,
+      "us_per_payload": 14302.296875
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 4,
+      "direction": "encode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 970569,
+      "us_per_payload": 7582.5703125
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 4,
+      "direction": "decode",
+      "codec": "js",
+      "ops": 128,
+      "active_us": 1296096,
+      "us_per_payload": 10125.75
+    },
+    {
+      "event": "result",
+      "case": "object",
+      "round": 4,
+      "direction": "decode",
+      "codec": "mpack",
+      "ops": 128,
+      "active_us": 661624,
+      "us_per_payload": 5168.9375
+    },
+    {
+      "event": "summary",
+      "case": "integer6",
+      "direction": "encode",
+      "js_us": 3577.1875,
+      "mpack_us": 1309.84765625,
+      "speedup": 2.730995076359667
+    },
+    {
+      "event": "summary",
+      "case": "integer6",
+      "direction": "decode",
+      "js_us": 2382.71875,
+      "mpack_us": 1002.6015625,
+      "speedup": 2.376536042950761
+    },
+    {
+      "event": "summary",
+      "case": "float6",
+      "direction": "encode",
+      "js_us": 3309.265625,
+      "mpack_us": 1438.12109375,
+      "speedup": 2.3011035992601023
+    },
+    {
+      "event": "summary",
+      "case": "float6",
+      "direction": "decode",
+      "js_us": 2255.25,
+      "mpack_us": 1025.7421875,
+      "speedup": 2.198651890780304
+    },
+    {
+      "event": "summary",
+      "case": "integer48",
+      "direction": "encode",
+      "js_us": 18389.21875,
+      "mpack_us": 1644,
+      "speedup": 11.185656173965937
+    },
+    {
+      "event": "summary",
+      "case": "integer48",
+      "direction": "decode",
+      "js_us": 8542.84375,
+      "mpack_us": 2062.2890625,
+      "speedup": 4.14240850390002
+    },
+    {
+      "event": "summary",
+      "case": "object",
+      "direction": "encode",
+      "js_us": 14299.1640625,
+      "mpack_us": 7582.5703125,
+      "speedup": 1.8857937972467698
+    },
+    {
+      "event": "summary",
+      "case": "object",
+      "direction": "decode",
+      "js_us": 10108.21875,
+      "mpack_us": 4835.0234375,
+      "speedup": 2.090624560700488
+    },
+    {
+      "event": "done",
+      "checksum": 210085220
+    }
+  ],
+  "resources": {
+    "phases": {
+      "baseline": {
+        "count": 4,
+        "metrics": {
+          "Chunk used": {
+            "min": 69204,
+            "max": 69204,
+            "unit": "bytes"
+          },
+          "Slot used": {
+            "min": 71840,
+            "max": 71840,
+            "unit": "bytes"
+          },
+          "Stack used": {
+            "min": 208,
+            "max": 208,
+            "unit": "bytes"
+          },
+          "System bytes free": {
+            "min": 8591083,
+            "max": 8591083,
+            "unit": "bytes"
+          },
+          "CPU 0": {
+            "min": 0,
+            "max": 0,
+            "unit": "percent"
+          },
+          "CPU 1": {
+            "min": 0,
+            "max": 0,
+            "unit": "percent"
+          },
+          "Timers": {
+            "min": 1,
+            "max": 1,
+            "unit": "timers"
+          },
+          "Network sockets": {
+            "min": 0,
+            "max": 0,
+            "unit": "sockets"
+          },
+          "Files": {
+            "min": 0,
+            "max": 0,
+            "unit": "files"
+          },
+          "Garbage collections": {
+            "min": 0,
+            "max": 0,
+            "unit": "times"
+          }
+        }
+      },
+      "workload": {
+        "count": 95,
+        "metrics": {
+          "Chunk used": {
+            "min": 52620,
+            "max": 77848,
+            "unit": "bytes"
+          },
+          "Slot used": {
+            "min": 35056,
+            "max": 78448,
+            "unit": "bytes"
+          },
+          "Stack used": {
+            "min": 208,
+            "max": 2656,
+            "unit": "bytes"
+          },
+          "System bytes free": {
+            "min": 8591083,
+            "max": 8591083,
+            "unit": "bytes"
+          },
+          "CPU 0": {
+            "min": 0,
+            "max": 100,
+            "unit": "percent"
+          },
+          "CPU 1": {
+            "min": 0,
+            "max": 0,
+            "unit": "percent"
+          },
+          "Timers": {
+            "min": 1,
+            "max": 1,
+            "unit": "timers"
+          },
+          "Network sockets": {
+            "min": 0,
+            "max": 0,
+            "unit": "sockets"
+          },
+          "Files": {
+            "min": 0,
+            "max": 0,
+            "unit": "files"
+          },
+          "Garbage collections": {
+            "min": 0,
+            "max": 14,
+            "unit": "times"
+          }
+        }
+      },
+      "recovery": {
+        "count": 2,
+        "metrics": {
+          "Chunk used": {
+            "min": 65188,
+            "max": 65188,
+            "unit": "bytes"
+          },
+          "Slot used": {
+            "min": 61392,
+            "max": 61392,
+            "unit": "bytes"
+          },
+          "Stack used": {
+            "min": 208,
+            "max": 208,
+            "unit": "bytes"
+          },
+          "System bytes free": {
+            "min": 8591139,
+            "max": 8591139,
+            "unit": "bytes"
+          },
+          "CPU 0": {
+            "min": 0,
+            "max": 0,
+            "unit": "percent"
+          },
+          "CPU 1": {
+            "min": 0,
+            "max": 0,
+            "unit": "percent"
+          },
+          "Timers": {
+            "min": 0,
+            "max": 0,
+            "unit": "timers"
+          },
+          "Network sockets": {
+            "min": 0,
+            "max": 0,
+            "unit": "sockets"
+          },
+          "Files": {
+            "min": 0,
+            "max": 0,
+            "unit": "files"
+          },
+          "Garbage collections": {
+            "min": 0,
+            "max": 0,
+            "unit": "times"
+          }
+        }
+      }
+    },
+    "interval_policy": "One reading per changed history count; excludes first 1s after start marker and first 1s after done; workload includes warmups, waits, and both implementations."
+  },
+  "exit": {
+    "code": 2,
+    "signal": null,
+    "done": true
+  }
+}
