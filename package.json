@@ -35,7 +35,7 @@
   "homepage": "https://github.com/stc1988/moddable-espnow#readme",
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
-    "@moddable/typings": "^10.1.1",
+    "@moddable/typings": "^10.5.0",
     "cddlparser": "0.6.0",
     "typescript": "^7.0.2"
   }
