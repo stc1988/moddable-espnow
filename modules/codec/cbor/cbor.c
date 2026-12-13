@@ -10,7 +10,8 @@
 #define MAX_SAFE_INTEGER INT64_C(9007199254740991)
 
 /* Keep these in sync with cbor.ts. */
-enum { TokenArray, TokenMap, TokenText, TokenBytes, TokenScalar };
+enum { ArrayValue, MapValue, ByteValue };
+#define ENCODE_SLOTS 3
 
 typedef struct {
 	uint8_t *data;
@@ -43,14 +44,25 @@ static CborError append(void *context, const void *data, size_t length, CborEnco
 	return CborNoError;
 }
 
-static CborError encodeScalar(xsMachine *the, CborEncoder *encoder)
+static CborError encodeBuffer(xsMachine *the, CborEncoder *encoder, xsSlot *slot, bool text)
 {
-	switch (xsmcTypeOf(xsVar(0))) {
-		case xsBooleanType: return cbor_encode_boolean(encoder, xsmcToBoolean(xsVar(0)));
+	void *data;
+	xsUnsignedValue length;
+	xsmcGetBufferReadable(*slot, &data, &length);
+	return text ? cbor_encode_text_string(encoder, data, length)
+		: cbor_encode_byte_string(encoder, data, length);
+}
+
+static CborError encodeValue(xsMachine *the, CborEncoder *encoder, int depth)
+{
+	const int base = depth * ENCODE_SLOTS;
+	switch (xsmcTypeOf(xsVar(base))) {
+		case xsIntegerType: return cbor_encode_int(encoder, xsmcToInteger(xsVar(base)));
+		case xsBooleanType: return cbor_encode_boolean(encoder, xsmcToBoolean(xsVar(base)));
 		case xsNullType: return cbor_encode_null(encoder);
 		case xsUndefinedType: return cbor_encode_undefined(encoder);
-		default: {
-			const double number = xsmcToNumber(xsVar(0));
+		case xsNumberType: {
+			const double number = xsmcToNumber(xsVar(base));
 			if (isfinite(number) && fabs(number) <= MAX_SAFE_INTEGER &&
 				!(number == 0 && signbit(number)) && trunc(number) == number)
 				return cbor_encode_int(encoder, (int64_t)number);
@@ -58,51 +70,59 @@ static CborError encodeScalar(xsMachine *the, CborEncoder *encoder)
 				return cbor_encode_float(encoder, (float)number);
 			return cbor_encode_double(encoder, number);
 		}
+		case xsStringType:
+		case xsStringXType:
+			xsVar(base + 1) = xsCallFunction1(xsArg(2), xsUndefined, xsVar(base));
+			return encodeBuffer(the, encoder, &xsVar(base + 1), true);
+		case xsReferenceType: break;
+		default: xsTypeError("Unsupported CBOR value");
 	}
-}
 
-static CborError encodeToken(xsMachine *the, CborEncoder *encoder, xsIndex *index)
-{
-	xsmcGetIndex(xsVar(0), xsArg(0), (*index)++);
-	const int type = xsmcToInteger(xsVar(0));
-	xsmcGetIndex(xsVar(0), xsArg(0), (*index)++);
-	switch (type) {
-		case TokenArray:
-		case TokenMap: {
-			const size_t count = xsmcToInteger(xsVar(0));
-			CborEncoder child;
-			CborError error = type == TokenArray
-				? cbor_encoder_create_array(encoder, &child, count)
-				: cbor_encoder_create_map(encoder, &child, count);
-			for (size_t i = 0, length = type == TokenArray ? count : count * 2; !error && i < length; i++)
-				error = encodeToken(the, &child, index);
-			return error ? error : cbor_encoder_close_container(encoder, &child);
-		}
-		case TokenText:
-		case TokenBytes: {
-			void *data;
-			xsUnsignedValue length;
-			xsmcGetBufferReadable(xsVar(0), &data, &length);
-			return type == TokenText
-				? cbor_encode_text_string(encoder, data, length)
-				: cbor_encode_byte_string(encoder, data, length);
-		}
-		default: return encodeScalar(the, encoder);
+	xsVar(base + 1) = xsCallFunction1(xsArg(1), xsUndefined, xsVar(base));
+	xsmcGetIndex(xsVar(base + 2), xsVar(base + 1), 0);
+	const int kind = xsmcToInteger(xsVar(base + 2));
+	xsmcGetIndex(xsVar(base + 2), xsVar(base + 1), 1);
+	if (kind == ByteValue)
+		return encodeBuffer(the, encoder, &xsVar(base + 2), false);
+	if (kind == MapValue) {
+		xsVar(base + 1) = xsVar(base + 2);
+		xsmcGet(xsVar(base + 2), xsVar(base + 1), xsID("length"));
 	}
+	const uint32_t count = xsmcToUnsigned(xsVar(base + 2));
+	if (count && depth == MAX_DEPTH)
+		xsRangeError("CBOR nesting exceeds 16 levels");
+	CborEncoder child;
+	CborError error = kind == ArrayValue
+		? cbor_encoder_create_array(encoder, &child, count)
+		: cbor_encoder_create_map(encoder, &child, count);
+	const int next = base + ENCODE_SLOTS;
+	for (uint32_t i = 0; !error && i < count; i++) {
+		if (kind == ArrayValue)
+			xsmcGetIndex(xsVar(next), xsVar(base), i);
+		else {
+			xsmcGetIndex(xsVar(base + 2), xsVar(base + 1), i);
+			xsVar(next) = xsVar(base + 2);
+			error = encodeValue(the, &child, depth + 1);
+			if (error) return error;
+			xsmcGetAt(xsVar(next), xsVar(base), xsVar(base + 2));
+		}
+		error = encodeValue(the, &child, depth + 1);
+	}
+	return error ? error : cbor_encoder_close_container(encoder, &child);
 }
 
 void xs_espnow_cbor_encode(xsMachine *the)
 {
-	xsmcVars(1);
+	xsmcVars((MAX_DEPTH + 1) * ENCODE_SLOTS);
 	Output *output = calloc(1, sizeof(Output));
 	if (!output)
 		xsUnknownError("Cannot allocate CBOR encoder");
 
 	xsTry {
-		xsIndex index = 0;
+		xsVar(0) = xsArg(0);
 		CborEncoder encoder;
 		cbor_encoder_init_writer(&encoder, append, output);
-		if (encodeToken(the, &encoder, &index))
+		if (encodeValue(the, &encoder, 0))
 			xsRangeError("Cannot encode CBOR value");
 		xsmcSetArrayBuffer(xsResult, output->data, output->size);
 	}
@@ -121,7 +141,7 @@ static void check(xsMachine *the, CborError error)
 		xsSyntaxError("Invalid CBOR value");
 }
 
-static void decodeToken(xsMachine *the, CborValue *value, int depth)
+static void decodeToken(xsMachine *the, CborValue *value, const uint8_t *end, int depth)
 {
 	if (depth > MAX_DEPTH)
 		xsRangeError("CBOR nesting exceeds 16 levels");
@@ -132,12 +152,23 @@ static void decodeToken(xsMachine *the, CborValue *value, int depth)
 			const bool map = cbor_value_is_map(value);
 			CborValue child;
 			check(the, cbor_value_enter_container(value, &child));
-			xsVar(depth) = xsNewArray(0);
+			/* Each item needs at least one byte. Bound eager allocation even
+			 * for deeply nested or truncated input. */
+			size_t count = 0;
+			if (cbor_value_is_length_known(value)) {
+				check(the, map ? cbor_value_get_map_length(value, &count)
+					: cbor_value_get_array_length(value, &count));
+				const size_t remaining = end - cbor_value_get_next_byte(&child);
+				if (count > remaining / (map ? 2 : 1))
+					xsSyntaxError("Truncated CBOR container");
+				if (map) count *= 2;
+			}
+			xsmcSetNewArray(xsVar(depth), count <= 64 ? count : 0);
 			xsIndex i = 0;
 			for (; !cbor_value_at_end(&child); i++) {
 				if (map && !(i & 1) && !cbor_value_is_text_string(&child))
 					xsSyntaxError("CBOR map keys must be text strings");
-				decodeToken(the, &child, depth + 1);
+				decodeToken(the, &child, end, depth + 1);
 				xsmcSetIndex(xsVar(depth), i, xsVar(depth + 1));
 			}
 			if (map && (i & 1))
@@ -218,7 +249,8 @@ void xs_espnow_cbor_decode(xsMachine *the)
 		xsSyntaxError("Empty CBOR input");
 
 	/* XS allocations can move the caller's buffer during recursive decoding. */
-	uint8_t *data = malloc(length);
+	uint8_t local[64];
+	uint8_t *data = length <= sizeof(local) ? local : malloc(length);
 	if (!data)
 		xsUnknownError("Cannot allocate CBOR decoder");
 	memcpy(data, buffer, length);
@@ -227,14 +259,14 @@ void xs_espnow_cbor_decode(xsMachine *the)
 		CborParser parser;
 		CborValue value;
 		check(the, cbor_parser_init(data, length, 0, &parser, &value));
-		decodeToken(the, &value, 0);
+		decodeToken(the, &value, data + length, 0);
 		if (cbor_value_get_next_byte(&value) != data + length)
 			xsSyntaxError("Trailing data after CBOR value");
 		xsResult = xsVar(0);
 	}
 	xsCatch {
-		free(data);
+		if (data != local) free(data);
 		xsThrow(xsException);
 	}
-	free(data);
+	if (data != local) free(data);
 }

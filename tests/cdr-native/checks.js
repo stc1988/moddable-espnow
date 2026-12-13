@@ -267,6 +267,17 @@ export function runChecks() {
   equal(sequence.decode(sequence.encode({ v: [] })), { v: [] });
   rejects(() => sequence.encode({ v: [1, 2, 3] }), RangeError);
   rejects(() => sequence.encode({ v: new Array(2) }), TypeError);
+  for (const length of [63, 64, 65]) {
+    const codec = createCodec([
+      ["v", { type: "array", element: "int16", length }],
+    ]);
+    const value = { v: Array.from({ length }, (_, i) => i - 32) };
+    const frame = codec.encode(value);
+    equal(frame.byteLength, 4 + 2 * length);
+    equal(codec.decode(frame), value);
+    equal(codec.tryDecode(frame.slice(0, -1)), undefined);
+  }
+
   const fixed = createCodec([
     [
       "v",

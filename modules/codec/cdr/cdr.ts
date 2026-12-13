@@ -66,7 +66,9 @@ const ARRAY = 13,
   SEQUENCE = 14,
   STRUCT = 15;
 type Node = [number, string, number, number, number];
-const compile: (nodes: Node[]) => object = native("xs_espnow_cdr_compile");
+const compile: (nodes: Node[], fixedSize: number) => object = native(
+  "xs_espnow_cdr_compile",
+);
 const write: (
   plan: object,
   values: unknown,
@@ -237,7 +239,7 @@ export function createCodec<const S extends Schema>(
   let plan: object;
   function getPlan() {
     if (!plan) {
-      plan = compile(nodes);
+      plan = compile(nodes, offset ?? 0);
       nodes = [];
     }
     return plan;

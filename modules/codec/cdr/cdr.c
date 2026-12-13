@@ -16,7 +16,7 @@ typedef struct {
 } Node;
 typedef struct {
 	xsSlot names; /* Managed array: GC compaction updates its string slots. */
-	uint32_t count;
+	uint32_t fixedSize;
 	Node nodes[];
 } Plan;
 typedef struct {
@@ -45,13 +45,13 @@ void xs_espnow_cdr_compile(xsMachine *the)
 	if (!count || count > 1024) xsRangeError("Invalid CDR plan");
 	Plan *plan = calloc(1, sizeof(Plan) + count * sizeof(Node));
 	if (!plan) xsUnknownError("Cannot allocate CDR plan");
+	plan->fixedSize = xsmcToUnsigned(xsArg(1));
 	plan->names = xsUndefined;
 	xsmcSetHostData(xsResult, plan);
-	xsmcSetNewArray(xsVar(2), 0);
+	xsmcSetNewArray(xsVar(2), count);
 	plan->names = xsVar(2);
 	for (uint32_t i = 0; i < count; i++) {
 		Node *node = &plan->nodes[i];
-		plan->count = i + 1;
 		xsmcGetIndex(xsVar(0), xsArg(0), i);
 		xsmcGetIndex(xsVar(1), xsVar(0), 0); node->kind = xsmcToUnsigned(xsVar(1));
 		xsmcGetIndex(xsVar(1), xsVar(0), 1);
@@ -77,7 +77,8 @@ static void reserve(xsMachine *the, Frame *frame, size_t alignment, size_t bytes
 		xsRangeError("CDR frame exceeds maxByteLength");
 	const size_t end = frame->offset + padding + bytes;
 	if (end > frame->capacity) {
-		size_t capacity = frame->capacity ? frame->capacity : 64;
+		size_t capacity = frame->capacity;
+		if (!capacity) capacity = frame->plan->fixedSize ? frame->plan->fixedSize : 64;
 		while (capacity < end) capacity = capacity > frame->limit / 2 ? frame->limit : capacity * 2;
 		if (capacity > frame->limit) capacity = frame->limit;
 		uint8_t *data = realloc(frame->data, capacity);
@@ -125,7 +126,6 @@ static void encode(xsMachine *the, Frame *frame, uint32_t index, int depth)
 {
 	if (depth > 16) xsRangeError("CDR nesting exceeds 16 levels");
 	const int base = depth * SLOTS;
-	slots(the, base + SLOTS);
 	Node *node = &frame->plan->nodes[index];
 	const uint32_t kind = node->kind;
 	if (kind < 11) {
@@ -184,9 +184,10 @@ static void encode(xsMachine *the, Frame *frame, uint32_t index, int depth)
 			xsRangeError("CDR array/sequence length does not match schema");
 		if (kind == SEQUENCE) putLength(the, frame, count);
 	}
+	/* Siblings reuse the same child slots, including across recursive calls. */
+	if (count) slots(the, base + SLOTS * 2);
 	uint32_t child = node->child;
 	for (uint32_t i = 0; i < count; i++) {
-		slots(the, base + SLOTS * 2);
 		if (kind == STRUCT) {
 			xsmcGetIndex(xsVar(base + 2), frame->plan->names, child);
 			xsVar(base + 1) = xsCallFunction2(xsArg(4), xsUndefined, xsVar(base), xsVar(base + 2));
@@ -250,7 +251,6 @@ static void decode(xsMachine *the, Frame *frame, uint32_t index, int depth)
 	if (frame->error) return;
 	if (depth > 16) { frame->error = 2; return; }
 	const int base = depth * SLOTS;
-	slots(the, base + SLOTS);
 	Node *node = &frame->plan->nodes[index];
 	const uint32_t kind = node->kind;
 	if (kind < 11) {
@@ -308,7 +308,9 @@ static void decode(xsMachine *the, Frame *frame, uint32_t index, int depth)
 	 * zero-width array elements, so attacker-controlled counts cannot amplify work. */
 	if (kind != STRUCT && count > frame->capacity - frame->offset) { frame->error = 1; return; }
 	if (kind == STRUCT) xsmcSetNewObject(xsVar(base));
-	else xsmcSetNewArray(xsVar(base), 0);
+	else xsmcSetNewArray(xsVar(base), count <= 64 ? count : 0);
+	/* Siblings reuse the same child slots, including across recursive calls. */
+	if (count) slots(the, base + SLOTS * 2);
 	uint32_t child = node->child;
 	for (uint32_t i = 0; i < count && !frame->error; i++) {
 		decode(the, frame, child, depth + 1);
@@ -334,13 +336,15 @@ void xs_espnow_cdr_decode(xsMachine *the)
 	}
 	const uint8_t padding = header[3];
 	const ucdrEndianness endian = header[1] ? UCDR_LITTLE_ENDIANNESS : UCDR_BIG_ENDIANNESS;
-	Frame *frame = calloc(1, sizeof(Frame));
+	if (length - 4 > SIZE_MAX - sizeof(Frame)) xsRangeError("CDR frame too large");
+	Frame *frame = malloc(sizeof(Frame) + (length - 4));
 	if (!frame) xsUnknownError("Cannot allocate CDR decoder");
 	frame->plan = xsmcGetHostData(xsArg(0));
 	frame->capacity = length - 4;
 	frame->endian = endian;
-	frame->data = malloc(frame->capacity ? frame->capacity : 1);
-	if (!frame->data) { free(frame); xsUnknownError("Cannot allocate CDR input"); }
+	frame->offset = 0;
+	frame->error = 0;
+	frame->data = (uint8_t *)(frame + 1);
 	/* Snapshot before recursive JS allocation, getters, proxies or callbacks. */
 	memcpy(frame->data, header + 4, frame->capacity);
 	xsTry {
@@ -352,8 +356,8 @@ void xs_espnow_cdr_decode(xsMachine *the)
 		else xsResult = xsVar(0);
 	}
 	xsCatch {
-		free(frame->data); free(frame);
+		free(frame);
 		xsThrow(xsException);
 	}
-	free(frame->data); free(frame);
+	free(frame);
 }

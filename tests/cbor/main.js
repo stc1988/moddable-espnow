@@ -67,6 +67,9 @@ Timer.set(() => {
       [256, "190100"],
       [65535, "19ffff"],
       [65536, "1a00010000"],
+      [-2147483648, "3a7fffffff"],
+      [2147483647, "1a7fffffff"],
+      [2147483648, "1a80000000"],
       [4294967295, "1affffffff"],
       [4294967296, "1b0000000100000000"],
       [Number.MAX_SAFE_INTEGER, "1b001fffffffffffff"],
@@ -190,6 +193,8 @@ Timer.set(() => {
       "62c080",
       "5a00000001",
       "81",
+      "9affffffff00",
+      "baffffffff616100",
       "a16161",
       "a201000102",
       "a2616101616102",
@@ -213,6 +218,51 @@ Timer.set(() => {
     roundtrip(nested);
     throws(() => encode([nested]), "encode depth");
     throws(() => parse(`${"81".repeat(17)}00`), "decode depth");
+  });
+
+  test("container boundaries and nested callbacks", () => {
+    for (const size of [61, 62, 63, 64, 65]) {
+      roundtrip(Array(size).fill(0));
+      roundtrip(new Uint8Array(size).fill(42).buffer);
+    }
+    equal(parse("9f01820203ff"), [1, [2, 3]], "indefinite array");
+    equal(parse("bf616101ff"), { a: 1 }, "indefinite map");
+    let reads = 0;
+    const value = {
+      get items() {
+        reads++;
+        return [decode(encode(["日本語", 42])), { nested: true }];
+      },
+    };
+    roundtrip(value, { items: [["日本語", 42], { nested: true }] });
+    equal(reads, 1, "read getter exactly once");
+    const bytes = Uint8Array.of(1);
+    const frame = encode([
+      bytes,
+      {
+        get update() {
+          bytes[0] = 2;
+          return true;
+        },
+      },
+      bytes,
+    ]);
+    equal(
+      decode(frame),
+      [Uint8Array.of(1).buffer, { update: true }, Uint8Array.of(2).buffer],
+      "binary values captured in traversal order",
+    );
+    throws(
+      () =>
+        encode({
+          first: Array(128).fill(1),
+          get last() {
+            throw new Error("getter");
+          },
+        }),
+      "getter exception",
+    );
+    roundtrip([1, 2, 3]);
   });
 
   test("map keys preserve own properties", () => {

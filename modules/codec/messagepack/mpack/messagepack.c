@@ -60,6 +60,8 @@ static void encodeValue(xsMachine *the, mpack_writer_t *writer, int depth)
 			mpack_write_bool(writer, xsmcToBoolean(xsVar(base)));
 			break;
 		case xsIntegerType:
+			mpack_write_i32(writer, xsmcToInteger(xsVar(base)));
+			break;
 		case xsNumberType: {
 			const double number = xsmcToNumber(xsVar(base));
 			if (isfinite(number) && fabs(number) <= MAX_SAFE_INTEGER &&
