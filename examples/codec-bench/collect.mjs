@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const defaultCodecs = ["json", "cbor", "cdr", "messagepack"];
 const codecs = process.argv.length > 2 ? process.argv.slice(2) : defaultCodecs;
-if (codecs.some((codec) => !defaultCodecs.includes(codec)))
-  throw new Error("Choose one or more of json, cbor, cdr, messagepack");
+if (codecs.some((codec) => ![...defaultCodecs, "protobuf"].includes(codec)))
+  throw new Error(
+    "Choose one or more of json, cbor, cdr, messagepack, protobuf",
+  );
 
 const logs = join(root, "logs");
 mkdirSync(logs, { recursive: true });
@@ -36,6 +38,7 @@ function collect(codec) {
     let deadline;
     let failure;
     let done = false;
+    let expectedQuitError = false;
     let sawSnapshot = false;
 
     function stop(reason) {
@@ -60,7 +63,7 @@ function collect(codec) {
     createInterface({ input: child.stdout }).on("line", (line) => {
       record("stdout", line);
       if (failure || done) return;
-      if (!poll && line.includes('Connected to "main"')) {
+      if (!poll && line.includes("Connected to") && line.includes("main")) {
         clearTimeout(deadline);
         deadline = setTimeout(() => stop("Benchmark did not finish"), 65000);
         send("set output json");
@@ -85,9 +88,10 @@ function collect(codec) {
         deadline = setTimeout(() => stop("Debugger did not exit"), 5000);
       }
     });
-    createInterface({ input: child.stderr }).on("line", (line) =>
-      record("stderr", line),
-    );
+    createInterface({ input: child.stderr }).on("line", (line) => {
+      record("stderr", line);
+      expectedQuitError ||= done && line.includes("Error opening network: -1");
+    });
     child.stdin.on("error", (error) => record("stdin-error", error.message));
     child.on("error", (error) => {
       failure = error.message;
@@ -100,7 +104,13 @@ function collect(codec) {
         "exit",
         `code=${code} signal=${signal} done=${done} snapshots=${sawSnapshot}`,
       );
-      if (code === 0 && done && sawSnapshot && !failure) resolve();
+      if (
+        (code === 0 || (code === 2 && expectedQuitError)) &&
+        done &&
+        sawSnapshot &&
+        !failure
+      )
+        resolve();
       else
         reject(
           new Error(

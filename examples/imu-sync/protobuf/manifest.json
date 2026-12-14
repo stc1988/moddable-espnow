@@ -1,0 +1,6 @@
+{
+  "include": ["../shared", "./manifest_codec.json"],
+  "modules": {
+    "imu-sync/protocol": "./protocol"
+  }
+}

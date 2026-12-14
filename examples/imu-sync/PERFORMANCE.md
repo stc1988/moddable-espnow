@@ -2,7 +2,7 @@
 
 計測時は[codecベンチスキル](../../skills/moddable-codec-bench/SKILL.md)を参照してください。codec単体の知見は[codecの性能と選択](../../modules/codec/PERFORMANCE.md)にまとめています。
 
-CBORの実パケット全体のencode/decodeを測る手順です。数値配列専用のCBOR APIと比較アプリは削除しました。過去の数値配列ベンチの結果を、現在のIMUパケットの性能として扱わないでください。
+CBORとProtobufの実パケット全体のencode/decodeを測る手順です。数値配列専用のCBOR APIと比較アプリは削除しました。過去の数値配列ベンチの結果を、現在のIMUパケットの性能として扱わないでください。
 
 ## ホスト検証
 
@@ -32,7 +32,7 @@ mcconfig -dl -m -p esp32/m5stack_cores3
 
 ```sh
 source "$IDF_PATH/export.sh"
-node examples/codec-bench/data-shapes/collect.mjs imu-cbor
+node examples/codec-bench/data-shapes/collect.mjs imu-protobuf imu-cbor
 ```
 
 表示された`Logs:`のディレクトリを解析します。
@@ -41,7 +41,7 @@ node examples/codec-bench/data-shapes/collect.mjs imu-cbor
 python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/data-shapes-XXXXXX
 ```
 
-ベンチは32種類の入力を使い、6つの整数から文字列識別子・バージョンを含む8要素のIMUペイロードを生成します。decodeにはヘッダー・範囲検証とSnapshotの復元を含みます。センサー入力、量子化、ESP-NOW送受信、描画は含みません。
+ベンチは32種類の入力を使い、6つの整数に識別子とバージョンを加えます。CBORは文字列 `"imu"` を先頭に置く配列、Protobufは数値 `0x49` を識別子に使う8フィールドのメッセージです。Protobufのencodeは送信前の値域検証も含みます。decodeにはヘッダー・範囲検証とSnapshotの復元を含みます。センサー入力、量子化、ESP-NOW送受信、描画は含みません。
 
 32入力の往復を確認し、安定化5秒、baseline 5秒、encode 10秒以上、回復5秒、decode 10秒以上、回復5秒の順に進めます。1回8件の処理をまとめて計時し、ループ・チェックサム・実行中のGCを含み、Timer間の待機は除きます。元ログ、SDK情報、コーデック・protocol・ベンチのハッシュを保存します。
 

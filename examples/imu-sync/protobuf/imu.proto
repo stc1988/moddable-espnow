@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package espnow.imu;
+
+// One message per ESP-NOW payload. V1 requires all fields, including zeros.
+// Use explicit presence so a missing reading can be rejected.
+message ImuV1 {
+  optional uint32 kind = 1;     // 0x49, as in the CDR adapter
+  optional uint32 version = 2;  // 1
+  optional uint32 sequence = 3; // 0..65535
+
+  // Acceleration in 1/1024 g, -32768..32767.
+  optional sint32 ax = 4;
+  optional sint32 ay = 5;
+  optional sint32 az = 6;
+
+  // Normalized ball position, 0..65535.
+  optional uint32 bx = 7;
+  optional uint32 by = 8;
+}

@@ -1,0 +1,15 @@
+{
+  "build": {
+    "NAME": "espnow-protobuf-native-tests"
+  },
+  "include": [
+    "$(MODDABLE)/examples/manifest_base.json",
+    "../../examples/imu-sync/protobuf/manifest_codec.json"
+  ],
+  "modules": {
+    "main": "./main",
+    "imu-sync": "../../examples/imu-sync/shared/protocol",
+    "imu-sync/schema": "../../examples/imu-sync/shared/schema",
+    "imu-sync/protocol": "../../examples/imu-sync/protobuf/protocol"
+  }
+}

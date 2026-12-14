@@ -80,6 +80,7 @@
         "./node_modules/@moddable/typings/embedded_provider/*"
       ],
       "imu-sync/schema": ["./examples/imu-sync/shared/schema.ts"],
+      "imu-sync/protobuf": ["./examples/imu-sync/protobuf/codec.ts"],
       "imu-sync/cbor-packet": ["./examples/imu-sync/cbor/packet.ts"]
     },
     "types": [

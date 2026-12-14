@@ -1,0 +1,9 @@
+{
+  "build": {
+    "NAME": "espnow-codec-bench-protobuf"
+  },
+  "include": ["../shared", "../../imu-sync/protobuf/manifest_codec.json"],
+  "modules": {
+    "bench-codec": "./codec"
+  }
+}

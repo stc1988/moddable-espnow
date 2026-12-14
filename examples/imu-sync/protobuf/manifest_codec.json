@@ -1,0 +1,7 @@
+{
+  "include": ["../../../modules/codec/protobuf"],
+  "modules": {
+    "imu-sync/protobuf": "./codec",
+    "*": ["./imu.pb.c", "./imu.pb.h"]
+  }
+}
