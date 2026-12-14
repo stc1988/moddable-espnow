@@ -1,0 +1,11 @@
+{
+  "build": {
+    "NAME": "espnow-imu-protobuf-receiver"
+  },
+  "include": [".."],
+  "config": {
+    "imuSync": {
+      "role": "receiver"
+    }
+  }
+}

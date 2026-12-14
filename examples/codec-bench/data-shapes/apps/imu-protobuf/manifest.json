@@ -1,0 +1,12 @@
+{
+  "build": {
+    "NAME": "espnow-characteristics-imu-protobuf"
+  },
+  "include": [
+    "../../../imu-packet",
+    "../../../../imu-sync/protobuf/manifest_codec.json"
+  ],
+  "modules": {
+    "imu-bench/protocol": "../../../../imu-sync/protobuf/protocol"
+  }
+}

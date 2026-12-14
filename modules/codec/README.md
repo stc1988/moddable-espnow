@@ -13,6 +13,8 @@ ESP-NOWはペイロードをバイト列で送受信します。どの形式で�
 | [CDR](#cdr)                 | `modules/codec/cdr`         | スキーマで定義した構造体・配列・文字列など | 送受信で同じスキーマを共有する         |
 | [MessagePack](#messagepack) | `modules/codec/messagepack` | JavaScriptの値                             | アプリ側で定義し、デコード後に検証する |
 
+[Protobuf（Nanopb）](protobuf/README.md) はIMU用の試作です。アプリの `.proto` からメッセージ専用のモジュールを生成します。
+
 ## ESPNow・codec・protocolの責務
 
 | 層               | 責務                                                         | このリポジトリでの例                 |

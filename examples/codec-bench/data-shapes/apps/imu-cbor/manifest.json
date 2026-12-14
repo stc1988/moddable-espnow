@@ -2,8 +2,10 @@
   "build": {
     "NAME": "espnow-characteristics-imu-cbor"
   },
-  "include": ["../../../imu-packet"],
+  "include": ["../../../imu-packet", "../../../../../modules/codec/cbor"],
   "modules": {
-    "imu-bench/protocol": "../../../../imu-sync/cbor/protocol"
+    "imu-bench/protocol": "../../../../imu-sync/cbor/protocol",
+    "imu-sync/array-protocol": "../../../../imu-sync/shared/array-protocol",
+    "imu-sync/cbor-packet": "../../../../imu-sync/cbor/packet"
   }
 }

@@ -1,0 +1,11 @@
+{
+  "modules": {
+    "*": [
+      "./vendor/nanopb/pb_common",
+      "./vendor/nanopb/pb_encode",
+      "./vendor/nanopb/pb_decode",
+      "./vendor/nanopb/*.h",
+      "./xs-protobuf.h"
+    ]
+  }
+}

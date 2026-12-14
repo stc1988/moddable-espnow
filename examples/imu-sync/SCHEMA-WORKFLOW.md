@@ -21,3 +21,33 @@ PATH="$PWD/node_modules/.bin:$PATH" node --test examples/imu-sync/tests/*.test.m
 CDDLは最短整数表現やアプリ固有のサイズ制限までは保証しない。他言語側でも同じ長さ確定配列・最短整数表現を使う。CDDLの記法は[RFC 8610](https://www.rfc-editor.org/rfc/rfc8610.html)、CBORの符号化は[RFC 8949](https://www.rfc-editor.org/rfc/rfc8949.html)を参照。
 
 既知のバイト列は往復テストとは別に維持する。NodeのCBORテストは整数・文字列の部分実装でアプリの構造を検証し、ESP32のC実装は実行しない。[実機チェック](../codec-bench/checks/main.js)には実CコーデックによるCBORの既知バイト列・受信・切断入力・範囲外の検証がある。実行方法は[性能比較の手順](PERFORMANCE.md)を参照。
+
+## Protobuf版の試作
+
+Protobufの通信定義は [imu.proto](protobuf/imu.proto) で管理する。既存のCDDL生成処理は変更しない。単位と値域は既存のIMUと共通で、フィールド番号は固定する。削除した番号は `reserved` にして再利用しない。
+
+1パケットに1メッセージを格納する。v1では8項目すべてを送信する。proto3の `optional` はゼロと欠落を区別するために使う。受信側はNanopbの各 `has_*`、kind（0x49）、version（1）、6値の範囲を検証してからSnapshotへ変換する。未知フィールドは読み飛ばす。[protocol.ts](protobuf/protocol.ts) がこの検証を行う。
+
+リポジトリのルートから一時環境へPythonとCのコードを生成できる。
+
+```sh
+out=$(mktemp -d)
+python3 -m venv "$out/venv"
+(
+  . "$out/venv/bin/activate"
+  python -m pip install grpcio-tools==1.86.0 nanopb==0.4.9.3
+  python examples/imu-sync/protobuf/generate.py --check
+  cd examples/imu-sync/protobuf
+  python -m grpc_tools.protoc -I. --python_out="$out" --nanopb_out="$out" imu.proto
+)
+```
+
+スキーマを変更したら上の `--check` を外して再生成し、`imu.pb.c`、`imu.pb.h`、`codec.c`、`codec.ts` を一緒にコミットする。生成済みのコードを使うビルドではPythonは不要。生成ツールはこのIMU専用で、単一のメッセージと `optional uint32`、`optional sint32` に対応する。
+
+Pythonで生成した受信テスト用の例。6値はsequence、ax、ay、az、bx、byの順。フィールドの送信順は受信条件に含めない。
+
+| 6値                                        | バイト数 | hex                                                        |
+| ------------------------------------------ | -------: | ---------------------------------------------------------- |
+| 0, 0, 0, 0, 0, 0                           |       16 | `08491001180020002800300038004000`                         |
+| 65535, -32768, 0, 32767, 0, 65535          |       24 | `0849100118ffff0320ffff03280030feff03380040ffff03`         |
+| 65535, -32768, 32767, -32768, 65535, 65535 |       28 | `0849100118ffff0320ffff0328feff0330ffff0338ffff0340ffff03` |

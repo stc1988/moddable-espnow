@@ -17,7 +17,7 @@ const defaultCodecs = ["json", "cbor", "cdr", "messagepack"];
 const stringMode = process.argv.includes("--strings");
 const requested = process.argv.slice(2).filter((arg) => arg !== "--strings");
 const codecs = requested.length ? requested : defaultCodecs;
-const protocolCodecs = ["imu-cbor"];
+const protocolCodecs = ["imu-cbor", "imu-protobuf"];
 if (
   codecs.some(
     (codec) =>
@@ -26,7 +26,9 @@ if (
       ).includes(codec),
   )
 )
-  throw new Error("Choose json, cbor, cdr, messagepack or imu-cbor");
+  throw new Error(
+    "Choose json, cbor, cdr, messagepack, imu-cbor or imu-protobuf",
+  );
 
 const logs = fileURLToPath(new URL("../logs", import.meta.url));
 mkdirSync(logs, { recursive: true });
@@ -113,6 +115,17 @@ const metadata = {
             "shared/array-protocol.ts",
             "cbor/packet.ts",
             "cbor/protocol.ts",
+            ...(codecs.includes("imu-protobuf")
+              ? [
+                  "protobuf/imu.proto",
+                  "protobuf/imu.pb.c",
+                  "protobuf/imu.pb.h",
+                  "protobuf/codec.c",
+                  "protobuf/codec.ts",
+                  "protobuf/protocol.ts",
+                  "protobuf/manifest_codec.json",
+                ]
+              : []),
           ].map((path) => [
             path,
             createHash("sha256")
