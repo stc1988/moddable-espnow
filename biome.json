@@ -14,5 +14,13 @@
     "rules": {
       "preset": "recommended"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["examples/imu-sync/SCHEMA.md", "**/vendor/**/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ]
 }

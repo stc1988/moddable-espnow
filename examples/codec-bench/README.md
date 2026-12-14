@@ -8,7 +8,7 @@ codecの選択に役立つ知見、採用中の4形式の比較表・グラフ�
 
 | 目的                         | アプリ／入口                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| codec間の文字列比較          | `data-shapes/collect.mjs --strings`。64 BのASCII／日本語・絵文字、数値との混在 |
+| codec間の文字列比較          | `data-shapes/collect.mjs --strings`。64 BのASCII／日本語・絵文字、数値との混在             |
 | codec間の数値配列比較        | `data-shapes/`。JSON、CBOR、CDR、MessagePack（MPack）                                      |
 | 名前付き6フィールドの比較    | `shared/` と `json/`、`cbor/`、`cdr/`、`messagepack/`                                      |
 | MessagePackのJS/native比較   | [messagepack-compare](messagepack-compare/README.md)                                       |
@@ -35,7 +35,6 @@ python3 examples/codec-bench/data-shapes/analyze.py examples/codec-bench/logs/da
 ```
 
 生成する元ログ、metadata、解析JSONはGit管理外の `logs/` に置く検証用データです。結果から分かったことと条件付きの比較をcodec文書へ反映し、日付別の結果フォルダやソースsnapshotは管理対象へ追加しません。
-
 
 ## 文字列の比較
 

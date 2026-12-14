@@ -9,13 +9,13 @@ source "$IDF_PATH/export.sh"
 
 ## モード選択
 
-| 目的                       | アプリ／collector                                                          | 入力・範囲                                                     | 単位・条件                                                                         |
-| -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| codec間の文字列比較        | `examples/codec-bench/data-shapes/collect.mjs --strings [json cbor cdr messagepack]` | 64 UTF-8 BのASCII／日本語・絵文字、数値との混在。各32入力 | 1ペイロード＝1件、8件/callback。数値比較と同じ計時・待機条件 |
-| codec間の採用版比較        | `examples/codec-bench/data-shapes/collect.mjs [json cbor cdr messagepack]` | 整数6値、整数1＋float32×5、整数48値。各32入力                  | 6値1件。8件/callback、各方向10秒以上、各待機5秒。追加warm-upなし                   |
-| MessagePackのJS/native比較 | `examples/codec-bench/messagepack-compare/collect.mjs [target]`            | 数値3ケース＋文字列・バイナリを含むマップ                      | 5ラウンド、順序反転、256回warm-up、128回/バッチ、active 200 ms以上。8集計                                      |
-| 名前付きオブジェクトの比較 | `examples/codec-bench/collect.mjs [json cbor cdr messagepack]`             | `sequence, ax, ay, az, bx, by` の6フィールド                   | 各方向10秒以上、各待機5秒。数値配列の結果と混ぜない                                |
-| IMUパケット全体            | `examples/codec-bench/data-shapes/collect.mjs imu-cbor`                    | 識別子・version付き8要素のCBOR。decode検証とSnapshot復元を含む | 数値配列の結果から代用しない。センサー取得・量子化・無線・描画は含まない           |
+| 目的                       | アプリ／collector                                                                    | 入力・範囲                                                     | 単位・条件                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| codec間の文字列比較        | `examples/codec-bench/data-shapes/collect.mjs --strings [json cbor cdr messagepack]` | 64 UTF-8 BのASCII／日本語・絵文字、数値との混在。各32入力      | 1ペイロード＝1件、8件/callback。数値比較と同じ計時・待機条件              |
+| codec間の採用版比較        | `examples/codec-bench/data-shapes/collect.mjs [json cbor cdr messagepack]`           | 整数6値、整数1＋float32×5、整数48値。各32入力                  | 6値1件。8件/callback、各方向10秒以上、各待機5秒。追加warm-upなし          |
+| MessagePackのJS/native比較 | `examples/codec-bench/messagepack-compare/collect.mjs [target]`                      | 数値3ケース＋文字列・バイナリを含むマップ                      | 5ラウンド、順序反転、256回warm-up、128回/バッチ、active 200 ms以上。8集計 |
+| 名前付きオブジェクトの比較 | `examples/codec-bench/collect.mjs [json cbor cdr messagepack]`                       | `sequence, ax, ay, az, bx, by` の6フィールド                   | 各方向10秒以上、各待機5秒。数値配列の結果と混ぜない                       |
+| IMUパケット全体            | `examples/codec-bench/data-shapes/collect.mjs imu-cbor`                              | 識別子・version付き8要素のCBOR。decode検証とSnapshot復元を含む | 数値配列の結果から代用しない。センサー取得・量子化・無線・描画は含まない  |
 
 `data-shapes` のCDRは数値名の固定スキーマを使い、encode時の配列→レコードとdecode時のレコード→配列をアダプター内で行う。変換も時間に含む。JSON/CBOR/MPackの配列APIと同じアプリ側の入出力契約を比較している。
 
