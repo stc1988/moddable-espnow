@@ -168,6 +168,8 @@ setTimeout(() => {
         timeout: 20000,
         env: {
           ...process.env,
+          // The fake mcconfig needs only a Git checkout for SDK metadata.
+          MODDABLE: root,
           PATH: `${directory}:${process.env.PATH}`,
           CODEC_FIXTURE_CALLS: calls,
         },
@@ -178,6 +180,8 @@ setTimeout(() => {
     t.after(() => rmSync(logs, { recursive: true, force: true }));
     const result = JSON.parse(readFileSync(join(logs, "results.json"), "utf8"));
     assert.equal(result.metadata.target, "fixture-target");
+    assert.equal(result.metadata.sdk_path, root);
+    assert.equal(result.metadata.sdk_commit, result.metadata.repo_commit);
     assert.equal(result.events.filter((r) => r.event === "summary").length, 8);
   }
   const args = readFileSync(calls, "utf8")
