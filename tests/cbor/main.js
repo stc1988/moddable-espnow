@@ -56,6 +56,10 @@ function test(name, run) {
 Timer.set(() => {
   test("scalar types and integer/float wire fixtures", () => {
     for (const [value, wire] of [
+      [
+        ["imu", 1, 0, 0, -1, 1024, 0, 65535],
+        "8863696d75010000201904000019ffff",
+      ],
       [null, "f6"],
       [undefined, "f7"],
       [false, "f4"],

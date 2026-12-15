@@ -14,5 +14,28 @@
     "rules": {
       "preset": "recommended"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["examples/imu-sync/shared/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "cbor": "Use imu-sync/protocol in shared application code.",
+                  "cdr": "Use imu-sync/protocol in shared application code.",
+                  "imu-sync/protobuf": "Use imu-sync/protocol in shared application code.",
+                  "json": "Use imu-sync/protocol in shared application code.",
+                  "messagepack": "Use imu-sync/protocol in shared application code."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

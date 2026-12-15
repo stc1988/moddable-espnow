@@ -13,6 +13,7 @@ test("core requires options and validates them before native initialization", ()
   const baseline = calls.length;
   for (const options of [undefined, null, 1, "options", false])
     assert.throws(() => new ESPNowCore(options), TypeError);
+  assert.throws(() => new ESPNowCore({ receiveQueueLength: 65536 }), /65535/);
   for (const options of [{ onReadable: 1 }, { onSent: true }, { format: null }])
     assert.throws(() => new ESPNowCore(options));
   assert.equal(calls.length, baseline);
@@ -59,8 +60,17 @@ test("core reads options once, accepts frozen options and keeps callbacks privat
   radio[Symbol.dispose]();
 });
 
+const credits = () =>
+  calls.filter((call) => call.name.endsWith("consume_receive")).length;
+
 test("core copies a complete packet into caller buffers and preserves it after invalid reads", () => {
-  const radio = new ESPNowCore({});
+  const baseline = credits();
+  const radio = new ESPNowCore({ receiveQueueLength: 2 });
+  assert.equal(
+    calls.filter((c) => c.name.endsWith("_constructor")).at(-1).args[0]
+      .receiveQueueLength,
+    2,
+  );
   receivers
     .get(radio)
     .onESPNowReceive(
@@ -76,7 +86,9 @@ test("core copies a complete packet into caller buffers and preserves it after i
   assert.throws(() => radio.read("3"), TypeError);
   const storage = new Uint8Array(8).fill(9);
   const view = new DataView(storage.buffer, 2, 4);
+  assert.equal(credits(), baseline);
   assert.equal(radio.read(view), 3);
+  assert.equal(credits(), baseline + 1);
   assert.deepEqual([...storage], [9, 9, 1, 2, 3, 9, 9, 9]);
   assert.deepEqual(Object.keys(view), []);
   assert.equal(radio.read(view), undefined);
@@ -105,8 +117,6 @@ test("core copies a complete packet into caller buffers and preserves it after i
 
 test("numeric reads preserve whole packets and consume one native credit", () => {
   const radio = new ESPNowCore({});
-  const credits = () =>
-    calls.filter((call) => call.name.endsWith("consume_receive")).length;
   const baseline = credits();
   for (const invalid of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
     assert.throws(() => radio.read(invalid), RangeError);
@@ -320,12 +330,14 @@ test("core read returns metadata-bearing buffers, caps receive buffering and sto
     6,
   );
   assert.deepEqual(counts, [1]);
+  const before = credits();
   const packet = radio.read();
   assert.equal(packet, data);
   assert.equal(packet.peerId, "aa:bb:cc:dd:ee:ff");
   assert.equal(packet.broadcast, true);
   assert.equal(packet.rssi, -55);
   assert.equal(radio.read(), undefined);
+  assert.equal(credits(), before + 1);
   radio.close();
   radio.close();
   callback.onESPNowReceive(

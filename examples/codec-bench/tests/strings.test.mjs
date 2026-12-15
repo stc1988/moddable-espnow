@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("string benchmark validates Unicode, completes both directions and preserves per-payload units", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "espnow-string-bench-"));
+let runId = 0;
+async function runBenchmark(transform = (value) => value) {
+  globalThis.StringBenchTransform = transform;
   let time = 0;
   const timers = new Set();
   const lines = [];
@@ -42,7 +43,7 @@ test("string benchmark validates Unicode, completes both directions and preserve
         `
         const name = "json", configure = () => {};
         const encode = (value) => new TextEncoder().encode(JSON.stringify(value)).buffer;
-        const decode = (value) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(value));
+        const decode = (value) => globalThis.StringBenchTransform(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(value)));
       `,
       )
       .replace(
@@ -58,7 +59,7 @@ test("string benchmark validates Unicode, completes both directions and preserve
         'const config = { benchCases: "strings" };',
       );
     await import(
-      `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
+      `data:text/javascript;base64,${Buffer.from(source).toString("base64")}#${++runId}`
     );
     let callbacks = 0;
     while (timers.size) {
@@ -69,6 +70,30 @@ test("string benchmark validates Unicode, completes both directions and preserve
       timer.callback(timer);
       if (timers.has(timer)) timer.at = time + timer.repeat;
     }
+    return lines;
+  } finally {
+    delete globalThis.StringBenchTransform;
+    delete globalThis.StringBenchTime;
+    delete globalThis.StringBenchTimer;
+    delete globalThis.trace;
+  }
+}
+
+test("string benchmark stops on a corrupt decoded shape or value", async () => {
+  await assert.rejects(
+    runBenchmark(() => []),
+    /Roundtrip shape failed/,
+  );
+  await assert.rejects(
+    runBenchmark((values) => [...values.slice(0, -1), null]),
+    /Roundtrip value failed/,
+  );
+});
+
+test("string benchmark validates Unicode, completes both directions and preserves per-payload units", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "espnow-string-bench-"));
+  try {
+    const lines = await runBenchmark();
     assert.ok(lines.at(-1).startsWith("phase=done start"));
     const bench = lines
       .filter((line) => line.startsWith("BENCH "))
@@ -141,9 +166,6 @@ test("string benchmark validates Unicode, completes both directions and preserve
       ),
     );
   } finally {
-    delete globalThis.StringBenchTime;
-    delete globalThis.StringBenchTimer;
-    delete globalThis.trace;
     await rm(directory, { recursive: true, force: true });
   }
 });
