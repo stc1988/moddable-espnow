@@ -3,7 +3,9 @@ import { test } from "node:test";
 import {
   decode,
   encode,
+  packetURL,
   prepareSnapshot,
+  protocolURLs,
   schemaURL,
 } from "./codec-fixture.mjs";
 
@@ -44,6 +46,27 @@ test("schema rejects every field's overflow, noninteger, missing and nonnumeric 
   }
 });
 
+test("CBOR rejects invalid sizes and non-array headers before decoding", async (t) => {
+  const { decodePacket } = await import(packetURL);
+  const spy = t.mock.fn();
+  for (const [size, header] of [
+    [11, 0x88],
+    [25, 0x88],
+    [16, 0xa8],
+  ]) {
+    const bytes = new Uint8Array(size);
+    bytes[0] = header;
+    decodePacket(bytes.buffer, spy);
+  }
+  assert.equal(spy.mock.callCount(), 0);
+  for (const size of [12, 24]) {
+    const bytes = new Uint8Array(size);
+    bytes[0] = 0x88;
+    decodePacket(bytes.buffer, spy);
+  }
+  assert.equal(spy.mock.callCount(), 2);
+});
+
 test("CBOR preserves golden bytes and rejects malformed or unsupported packets", () => {
   const snapshot = {
     sequence: 0,
@@ -81,26 +104,30 @@ const state = {
   ball: { x: 0.23456, y: 1 },
 };
 
-test("snapshot fields retain their precision across the native codec boundary", () => {
-  const { data, snapshot } = prepareSnapshot(state);
-  const decoded = decode(data);
-  assert.deepEqual(snapshot, decoded);
-  assert.equal(decoded.sequence, 65535);
-  assert.ok(
-    Math.abs(decoded.accelerometer.x - state.accelerometer.x) <= 0.5 / 1024,
-  );
-  assert.equal(decoded.accelerometer.z, 1);
-  assert.ok(Math.abs(decoded.ball.x - state.ball.x) <= 0.5 / 65535);
-  assert.equal(decoded.ball.y, 1);
-});
+for (const codec of Object.keys(protocolURLs))
+  test(`${codec}: IMU packet preserves quantized snapshot precision`, () => {
+    const { data, snapshot } = prepareSnapshot(state, codec);
+    const decoded = decode(data, codec);
+    assert.deepEqual(snapshot, decoded);
+    assert.equal(decoded.sequence, 65535);
+    assert.ok(
+      Math.abs(decoded.accelerometer.x - state.accelerometer.x) <= 0.5 / 1024,
+    );
+    assert.equal(decoded.accelerometer.z, 1);
+    assert.ok(Math.abs(decoded.ball.x - state.ball.x) <= 0.5 / 65535);
+    assert.equal(decoded.ball.y, 1);
+  });
 
 test("negative values that round to zero are encoded as CBOR integers", () => {
-  const packet = encode({
+  const { data: packet, snapshot } = prepareSnapshot({
     sequence: -0,
     accelerometer: { x: -0.0001, y: -0.0002, z: -0 },
     ball: { x: 0.5, y: 0.5 },
   });
-  const snapshot = decode(packet);
+  assert.equal(
+    Buffer.from(packet).toString("hex"),
+    "8863696d750100000000198000198000",
+  );
   assert.equal(snapshot.sequence, 0);
   assert.deepEqual(snapshot.accelerometer, { x: 0, y: 0, z: 0 });
 });
