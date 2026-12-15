@@ -13,7 +13,8 @@
     "test": "node --test tests/*.test.mjs examples/*/tests/*.test.mjs",
     "test:codec": "node --test tests/json.test.mjs tests/messagepack.test.mjs",
     "generate:imu": "node examples/imu-sync/generate.mjs",
-    "check:imu-schema": "node examples/imu-sync/generate.mjs --check"
+    "check:imu-schema": "node examples/imu-sync/generate.mjs --check",
+    "test:xs": "node scripts/test-xs.mjs"
   },
   "repository": {
     "type": "git",

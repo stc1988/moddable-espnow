@@ -181,7 +181,16 @@ Run all module, example, and benchmark tests from the repository root:
 npm test
 ```
 
-Tests use host-side substitutes for the radio, Wi-Fi, timers, and display. The native callback tests also require a C compiler (`cc`) with AddressSanitizer and UndefinedBehaviorSanitizer support. Device builds and real radio communication must be checked on hardware.
+Tests use host-side substitutes for the radio, Wi-Fi, timers, and display. The native callback tests also require a C compiler (`cc`) with AddressSanitizer and UndefinedBehaviorSanitizer support. Real radio communication must be checked on hardware.
+
+### Continuous integration
+
+[CI](.github/workflows/ci.yml) runs actionlint, `npm ci`, `npm run check`, `npm run typecheck` (including the generated IMU schema check), and `npm test` on every pull request, push to `main`, and manual run.
+
+Pushes to `main` and manual runs also use the Moddable SDK 10.5.0 Docker images to:
+
+- Run the native CDR and MessagePack tests (plus Protobuf when present) with `npm run test:xs` in the simulator. Each test must print its success markers within the five-minute suite timeout.
+- Build the IMU CDR sender and receiver and the CBOR test app for M5Stack CoreS3 with `-t build`. CI does not flash a device or run the CBOR assertions. See [codec tests](tests/CODECS.md) for hardware instructions.
 
 ## License
 

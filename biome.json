@@ -17,6 +17,12 @@
   },
   "overrides": [
     {
+      "includes": ["examples/imu-sync/SCHEMA.md", "**/vendor/**/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
       "includes": ["examples/imu-sync/shared/**/*.ts"],
       "linter": {
         "rules": {

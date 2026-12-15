@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Source validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Lint workflows
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            rhysd/actionlint:1.7.12 -color
+      - run: npm ci
+      - run: npm run check
+      - name: Verify generated IMU schema and TypeScript types
+        run: npm run typecheck
+      - run: npm test
+
+  xs:
+    name: XS simulator tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-simulator \
+            bash -ec '
+              npm ci
+              mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/tech.moddable.mcsim"
+              timeout --kill-after=5s 5m xvfb-run -a npm run test:xs
+            '
+
+  esp32:
+    name: CoreS3 builds
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-esp32 \
+            bash -ec '
+              npm ci
+              # Use the locked TypeScript compiler for ES2025.
+              export PATH="$PWD/node_modules/.bin:$PATH"
+              for app in examples/imu-sync/cdr/{sender,receiver} tests/cbor; do
+                echo "::group::Build $app"
+                (cd "$app" && mcconfig -d -m -p esp32/m5stack_cores3 -t build)
+                echo "::endgroup::"
+              done
+            '
