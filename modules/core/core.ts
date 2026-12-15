@@ -273,36 +273,39 @@ class ESPNowCore extends (Native(
   read(buffer: ByteBuffer): number | undefined;
   read(buffer?: ByteBuffer | number): ESPNowPacket | number | undefined {
     this.#assertOpen();
-    if (buffer === undefined || typeof buffer === "number") {
-      if (typeof buffer === "number") {
-        if (!Number.isSafeInteger(buffer) || buffer < 0)
-          throw new RangeError(
-            "read byteLength must be a non-negative safe integer",
-          );
-        const packet = this.#packets[0];
-        if (packet !== undefined && buffer < packet.byteLength)
-          throw new RangeError("receive buffer is too small");
-      }
-      const packet = this.#packets.shift();
-      if (packet !== undefined) nativeConsumeReceive.call(this);
-      return packet;
-    }
-    const destination = bytes(buffer);
-    const view = ArrayBuffer.isView(destination)
-      ? new Uint8Array(
-          destination.buffer,
-          destination.byteOffset,
-          destination.byteLength,
-        )
-      : new Uint8Array(destination);
     const packet = this.#packets[0];
-    if (packet === undefined) return undefined;
-    if (view.byteLength < packet.byteLength)
-      throw new RangeError("receive buffer is too small");
-    view.set(new Uint8Array(packet));
+    let result: ESPNowPacket | number;
+    if (buffer === undefined || typeof buffer === "number") {
+      if (
+        typeof buffer === "number" &&
+        (!Number.isSafeInteger(buffer) || buffer < 0)
+      )
+        throw new RangeError(
+          "read byteLength must be a non-negative safe integer",
+        );
+      if (packet === undefined) return undefined;
+      if (typeof buffer === "number" && buffer < packet.byteLength)
+        throw new RangeError("receive buffer is too small");
+      result = packet;
+    } else {
+      const destination = bytes(buffer);
+      const view = ArrayBuffer.isView(destination)
+        ? new Uint8Array(
+            destination.buffer,
+            destination.byteOffset,
+            destination.byteLength,
+          )
+        : new Uint8Array(destination);
+      if (packet === undefined) return undefined;
+      if (view.byteLength < packet.byteLength)
+        throw new RangeError("receive buffer is too small");
+      view.set(new Uint8Array(packet));
+      result = packet.byteLength;
+    }
+    // Commit only after validation and any caller-buffer copy succeed.
     this.#packets.shift();
     nativeConsumeReceive.call(this);
-    return packet.byteLength;
+    return result;
   }
 
   write(data: ByteBuffer, peerId: string = BROADCAST) {

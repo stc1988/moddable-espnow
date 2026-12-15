@@ -4,8 +4,6 @@ import { readTypeScript } from "../../../tests/typescript.mjs";
 import {
   decode,
   encode,
-  getDecodeCalls,
-  getEncodeCalls,
   protocolURLs,
   sharedProtocolURL,
 } from "./codec-fixture.mjs";
@@ -27,11 +25,17 @@ test("bounce stays inside the display after long tilts and reversals", () => {
   }
 });
 
-for (const codec of Object.keys(protocolURLs))
-  test(`${codec}: sender and receiver converge after loss, skip busy sends, reject foreign/old frames and recover after reboot`, () =>
-    testSync(codec));
-
-async function testSync(codec) {
+test("sender and receiver converge after loss, skip busy sends, reject foreign/old frames and recover after reboot", async (t) => {
+  // Exercise scheduling once, spying on the protocol actually used by both peers.
+  const codec = "json";
+  const protocol = await import(protocolURLs[codec]);
+  const encodeSpy = t.mock.fn(protocol.encode);
+  const decodeSpy = t.mock.fn(protocol.decode);
+  globalThis.IMUTestProtocol = {
+    ...protocol,
+    encode: encodeSpy,
+    decode: decodeSpy,
+  };
   const timers = [];
   const radios = [];
   const views = [];
@@ -92,7 +96,10 @@ async function testSync(codec) {
         "const ESPNow = globalThis.IMUTestRadio;",
       )
       .replace('from "imu-sync"', `from "${sharedProtocolURL}"`)
-      .replace('from "imu-sync/protocol"', `from "${protocolURLs[codec]}"`)
+      .replace(
+        'import { decode, encode, name } from "imu-sync/protocol";',
+        "const {decode, encode, name} = globalThis.IMUTestProtocol;",
+      )
       .replace(
         'import config from "mc/config";',
         `const config = { imuSync: { role: "${role}" } };`,
@@ -122,12 +129,14 @@ async function testSync(codec) {
       radios[1].options.onReceive({ peerId: from, data });
     for (let i = 0; i < 100; i++) {
       now += 33;
-      const decodeCalls = getDecodeCalls();
+      const decodeCalls = decodeSpy.mock.callCount();
       timers[0]();
-      assert.equal(getDecodeCalls(), decodeCalls);
+      assert.equal(decodeSpy.mock.callCount(), decodeCalls);
       if (i % 3 === 0) deliver(radios[0].frames.at(-1));
       timers[1]();
     }
+    assert.equal(encodeSpy.mock.callCount(), 100);
+    assert.ok(decodeSpy.mock.callCount() > 0);
     assert.equal(samples, 100);
     assert.equal(decode(radios[0].frames[0], codec).sequence, 0);
     assert.equal(decode(radios[0].frames[99], codec).sequence, 99);
@@ -148,10 +157,14 @@ async function testSync(codec) {
     timers[1]();
     assert.deepEqual(views[1].snapshot, current);
     radios[0].pending = 1;
-    const encodeCalls = getEncodeCalls();
+    const encodeCalls = encodeSpy.mock.callCount();
     const previousSequence = views[0].snapshot.sequence;
     timers[0]();
-    assert.equal(getEncodeCalls(), encodeCalls, "busy sends must not encode");
+    assert.equal(
+      encodeSpy.mock.callCount(),
+      encodeCalls,
+      "busy sends must not encode",
+    );
     assert.equal(views[0].snapshot.sequence, previousSequence + 1);
     assert.equal(radios[0].frames.length, 100);
     radios[0].pending = 0;
@@ -174,6 +187,7 @@ async function testSync(codec) {
     assert.equal(decode(radios[0].frames[0], codec).sequence, 0);
   } finally {
     for (const key of [
+      "IMUTestProtocol",
       "IMUTestTimer",
       "IMUTestTime",
       "IMUTestView",
@@ -183,4 +197,4 @@ async function testSync(codec) {
     ])
       delete globalThis[key];
   }
-}
+});

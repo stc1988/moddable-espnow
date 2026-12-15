@@ -1,6 +1,65 @@
 # codecの性能と選択
 
-この文書は、2026-12-05〜06のCoreS3での形式間比較と、12月13日の実装変更前後の比較をまとめたものです。形式一般の順位や他の機器での性能保証ではありません。再計測時は[計測スキル](../../skills/moddable-codec-bench/SKILL.md)、実行コマンドは[ベンチアプリ](../../examples/codec-bench/README.md)を参照してください。
+2026-12-05〜06の形式間比較、12月13日の実装変更前後の比較、12月14日のProtobuf評価をまとめました。形式一般の順位や他の機器での性能保証ではありません。再計測時は[計測スキル](../../skills/moddable-codec-bench/SKILL.md)、実行コマンドは[ベンチアプリ](../../examples/codec-bench/README.md)を参照してください。
+
+## CoreS3でのProtobufの評価
+
+2026-12-14、M5Stack CoreS3、240 MHz、ESP-IDF 6.1、Moddable SDK 10.5.0（`5ecb509b60e88d3313044f8f2c725e4d14c06b88`）、debug `-dl`、xsdb Thread 1 `main`。各条件1回。Protobufは[Nanopb 0.4.9.3とIMU専用のXSバインディング](protobuf/README.md)を使用しました。実機の `tests/protobuf-native` でPython版の既知バイト列、境界値、不正入力など129件を確認しました。
+
+### IMUパケット
+
+| 形式     | 平均 B（最小〜最大） | encode µs/件 | decode µs/件 |
+| -------- | -------------------: | -----------: | -----------: |
+| Protobuf |     23.125（21〜24） |     2,092.72 |     2,738.59 |
+| CBOR     |    21.9375（18〜23） |     1,989.84 |     3,742.89 |
+
+Protobufの受信処理時間はCBORより26.8%短く、送信処理時間は5.2%長く、平均サイズは1.1875 B大きくなりました。受信処理が負荷の中心ならProtobufを試す根拠があります。サイズ削減を目的に現在のCBORを置き換える利点は、この入力では確認できません。
+
+[IMUの計測手順](../../examples/imu-sync/PERFORMANCE.md)で1回8件を計時し、チェックサム、ヘッダー、受信検証、Snapshot復元を含めました。Protobufは識別子0x49とversionを含む8項目を明示し、送信時も値域を検証します。CBORは文字列識別子を含む配列です。形式とアダプターの費用は分離していません。
+
+### 名前付き6整数
+
+| 形式              | 平均 B | encode µs/件 | decode µs/件 |
+| ----------------- | -----: | -----------: | -----------: |
+| Protobuf          |  19.13 |       129.06 |       266.07 |
+| CDR               |  16.00 |       693.22 |       881.68 |
+| CBOR              |  40.94 |     3,509.86 |     3,200.76 |
+| JSON              |  67.97 |       709.64 |       284.15 |
+| MessagePack（JS） |  40.72 |    11,609.32 |    10,096.42 |
+
+`sequence, ax, ay, az, bx, by` を持つオブジェクトを渡し、ヘッダーを省略します。Protobufは同じImuV1からkindとversionを省き、ゼロを含む6項目を明示します。CDRは16bit固定、Protobufは32bitの範囲を検証して可変長で格納します。CDRの方が小さく、今回のメッセージ専用Protobuf実装は汎用CDR実装より両方向の時間が短くなりました。
+
+この条件ではProtobufの処理時間が両方向とも最短でした。JSONとのdecodeの差は約6%で、1回の計測から安定した差とは判断できません。CBOR・JSON・MessagePackはフィールド名も送ります。MessagePackは[名前付きベンチのJS版](../../examples/codec-bench/messagepack/codec.ts)で、数値配列比較のnative版MPackとは実装が異なります。
+
+1回256件（32入力×8周）の処理をまとめて計時し、出力チェックサムは含めません。IMUパケットの計測とはバッチも異なるため、両表の差からヘッダーや検証の費用は計算できません。数値配列やpacked encodingも対象外です。
+
+### 条件と資源観測
+
+32入力の往復確認後、安定化5秒、baseline 5秒、encode 10秒以上、回復5秒、decode 10秒以上、回復5秒。各表の時間は処理中の合計時間を件数で割った値です。ループと処理中のGCを含み、タイマー待機、無線、描画を除きます。XSの初期設定はchunk 78,848 B、heap 4,928スロット、stack 512スロット。前後の別条件の表とは比較しません。
+
+Protobufの観測値は各区間の最大値です。負荷はencodeとdecodeの両区間、回復はdecode後。GCはサンプルごとにリセットされるため総回数ではありません。
+
+| Protobufの対象・区間 | CPU 0 / 1 (%) | Chunk / Slot 使用量 (B) | Stack (B) | GC (回) | System free (B) |
+| -------------------- | ------------: | ----------------------: | --------: | ------: | --------------: |
+| IMU baseline         |         0 / 0 |         10,444 / 14,960 |       208 |       0 |       8,591,091 |
+| IMU 負荷             |       100 / 0 |         78,380 / 71,024 |     1,584 |       4 |       8,591,091 |
+| IMU 回復             |         0 / 0 |         68,488 / 53,344 |       208 |       0 |       8,591,091 |
+| 6整数 baseline       |         0 / 0 |         23,236 / 30,656 |       208 |       0 |       8,591,091 |
+| 6整数 負荷           |       100 / 0 |         72,484 / 76,192 |     1,040 |       9 |       8,591,091 |
+| 6整数 回復           |         0 / 0 |         40,960 / 33,760 |       208 |       0 |       8,591,091 |
+
+いずれのProtobuf計測もTimer 1、SocketとFileは0。System freeはPSRAMを含みます。回復時にJSヒープの使用量はbaselineより大きく、強制GCは行っていません。この観測からリークの有無や内部RAMのピークは判断できません。
+
+実機テストは `tests/protobuf-native` で `mcconfig -dl -m -p esp32/m5stack_cores3` を実行しました。計測にはESP-IDF環境を有効にし、接続先を `UPLOAD_PORT` で指定しました。以下は接続したCoreS3を書き換えます。
+
+```sh
+node examples/codec-bench/data-shapes/collect.mjs imu-protobuf imu-cbor
+node examples/codec-bench/collect.mjs protobuf cdr cbor json messagepack
+# CBORの接続失敗後、USB再接続から再開した範囲
+node examples/codec-bench/collect.mjs cbor json messagepack
+```
+
+採用した7計測は停止せず完走しました。重複を除いたinstrument snapshotはIMU各41件、名前付き6整数はProtobuf・CDR・JSON各41件、CBOR 42件、MessagePack 29件です。MessagePackは区間境界を除くと負荷中の観測が各方向2件に限られ、資源のピーク比較には不十分です。いずれも `quit` 後に `Error opening network: -1` で終了コード2を返しました。
 
 ## CoreS3での実装変更の比較
 
